@@ -1,142 +1,82 @@
 # The Feature Trio: spec → plan → tasks
 
-> **This is the core loop of spec-driven development — the one guide to read if you read only one.** Three short markdown files, written in order: `SPEC.md` (what & why) → `PLAN.md` (how) → `TASKS.md` (in what order). Each one locks down what the next needs. That's the whole method. No toolkit, no scaffolder, no wall of generated files — the discipline is the *order*, not the tooling. Everything else in this repo exists to support this loop.
+> **The core of the method, and the one guide to read if you read only one.** Three short pieces, written in order: the spec (what and why), the plan (how), the tasks (in what order). Each settles what the next one needs. They can be three files or three sections in one file. The order is what matters.
 
 ---
 
 ## Table of Contents
 
-*Sorted as **what → why → how → examples**.*
+1. [Why the order](#why-the-order)
+2. [What goes in each piece](#what-goes-in-each-piece)
+3. [When to skip parts of the trio](#when-to-skip-parts-of-the-trio)
+4. [Writing it with the commands](#writing-it-with-the-commands)
+5. [Sharpening the acceptance criteria](#sharpening-the-acceptance-criteria)
+6. [When you can't write the acceptance criteria yet](#when-you-cant-write-the-acceptance-criteria-yet)
+7. [When the code shows the spec was wrong](#when-the-code-shows-the-spec-was-wrong)
+8. [What goes wrong](#what-goes-wrong)
+9. [Worked example 1 — Rate limiting on the orders endpoint](#worked-example-1--rate-limiting-on-the-orders-endpoint)
+10. [Worked example 2 — the whole trio in one file](#worked-example-2--the-whole-trio-in-one-file)
+11. [Worked example 3 — discovery (the first spec was wrong)](#worked-example-3--discovery-the-first-spec-was-wrong)
 
-**What**
-1. [What this guide is](#what-this-guide-is)
-2. [The trio as a flow](#the-trio-as-a-flow)
-3. [What sections each file needs](#what-sections-each-file-needs)
-
-**Why / when**
-4. [When to skip parts of the trio](#when-to-skip-parts-of-the-trio)
-
-**How**
-5. [How the three documents reference each other](#how-the-three-documents-reference-each-other)
-6. [AI-assisted authoring: two commands](#ai-assisted-authoring-two-commands)
-7. [Iteration patterns — sharpening a draft](#iteration-patterns--sharpening-a-draft)
-8. [Cross-artifact consistency checks](#cross-artifact-consistency-checks)
-9. [Cross-trio anti-patterns](#cross-trio-anti-patterns)
-10. [Slash commands worth having](#slash-commands-worth-having)
-
-**Examples**
-11. [Worked example 1 — Rate limiting on the orders endpoint](#worked-example-1--rate-limiting-on-the-orders-endpoint)
-12. [Worked example 2 — the whole trio in one file](#worked-example-2--the-whole-trio-in-one-file)
-13. [Worked example 3 — discovery (the first spec was wrong)](#worked-example-3--discovery-the-first-spec-was-wrong)
-
-14. [Golden rules for trio authoring](#golden-rules-for-trio-authoring)
+In a hurry? Read [Worked example 2](#worked-example-2--the-whole-trio-in-one-file) first. Most changes look like that.
 
 ---
 
-## What this guide is
-
-This is the definitive, hands-on treatment of the trio — the centerpiece of the whole repo. The [overview guide](spec-driven-development-guide.md) sketches the principles as part of the bigger map (`CLAUDE.md`, ADRs, PRDs, the documentation layers); *this* is where you actually learn to write the three documents that drive every change.
-
-What you get here:
-
-- **Three worked examples** — a non-trivial feature as the full three-file trio (all three documents filled in, cross-references explicit), a small feature as a one-file trio, and a discovery feature whose first acceptance criterion was wrong (the messy, realistic case) — all ready to copy as starting points
-- **AI-assisted authoring** — two shipped commands: `/sdd-spec` writes each piece in order, `/sdd-check` audits whatever exists so far — plus the prompts for refining a draft
-- **Iteration patterns** — how a rough draft becomes a tight spec, then a clear plan, then an executable task list
-- **Cross-artifact consistency checks** — concrete rules that keep the three documents honest (every acceptance criterion has a task; every "out of scope" survives into the plan; every open question resolves into a decision or an ADR)
-
-The method is deliberately small. You don't install anything or generate a dozen scaffolded files — you write three markdown documents in order, and you keep them honest. The rest of this guide is how to do that well.
-
----
-
-## The trio as a flow
-
-The three documents are a sequence, not a set. Each one *locks down* something the next one needs:
+## Why the order
 
 ```
-[vague idea]
-   ↓  (the spec locks down: WHY, WHAT, and HOW WE'LL KNOW IT WORKS)
-spec.md
-   ↓  (the plan locks down: HOW we'll build it, in which files)
-plan.md
-   ↓  (tasks locks down: in WHAT ORDER, with VERIFICATION per step)
-tasks.md
+vague idea
    ↓
-[code]
+spec     settles WHAT, WHY, and how we'll know it works
+   ↓
+plan     settles HOW, and in which files
+   ↓
+tasks    settles in WHAT ORDER, with a check per step
+   ↓
+code
 ```
 
-*(Where the **feature** itself comes from — slicing a PRD into features — is one step upstream of this guide: see [`prd-guide.md`](prd-guide.md) § "Slicing the PRD into features".)*
+The order forces decisions before code. A plan written before the spec is settled locks in answers to questions nobody asked yet. A spec written after the code only describes what got built, bugs included.
 
-Each step narrows the option space. Once `SPEC.md` is accepted, the team has agreed on *what success means*. Once `PLAN.md` is accepted, the team has agreed on *the shape of the solution*. Once `TASKS.md` is set, the engineer (and the agent) just executes.
-
-**The order matters because it forces decisions before code.** Writing tasks before plan forces premature ordering assumptions. Writing plan before spec forces premature architecture decisions. Writing spec after code is fiction.
-
-For tiny changes, the trio compresses (see [When to skip parts of the trio](#when-to-skip-parts-of-the-trio)). For most non-trivial work, all three earn their place.
-
-**The order is the discipline *within a slice* — not a ban on iterating.** Between slices you loop: ship the thinnest slice, learn from it, then write the next one's spec. Looping between slices isn't skipping the order inside one — and the smaller each slice, the more often you loop. (Where the slices come from: [`prd-guide.md` § Slicing the PRD into features](prd-guide.md#slicing-the-prd-into-features).)
-
-And when code *won't* come cleanly out of a finished trio? That's almost always a gap in the spec or plan — not a cue to abandon them and vibe code. See [`working-with-agents-guide.md` § "When the Agent Can't Build from the Spec"](working-with-agents-guide.md#when-the-agent-cant-build-from-the-spec).
+**The order holds inside one slice. Between slices you loop:** ship the thinnest version, learn, spec the next. Where slices come from: [`prd-guide.md` § Slicing](prd-guide.md#slicing-the-prd-into-features).
 
 ---
 
-## What sections each file needs
+## What goes in each piece
 
-Each section in the trio earns its place — none are decoration. Below: the **bare minimum** each file must have (and *why* the agent or a reviewer breaks without it), then the **nice-to-haves** worth adding as a change grows. Start minimal; add a section the moment its absence costs you something.
+Start with the minimum. Add a section when its absence costs you something.
 
-### `SPEC.md` — the *what & why*
+### `SPEC.md` — what and why
 
-**Bare minimum**
+| Section | | Why |
+|---------|---|-----|
+| **Goal** | always | What problem, for whom. Without it the agent optimises for the wrong thing. |
+| **Acceptance criteria** | always | The definition of done, one test each. |
+| **Out of scope** | always | *"What we're not doing"* holds an agent back better than any positive instruction. |
+| In scope | if the Goal is ambiguous | Makes the boundary explicit. |
+| Impact on existing code | if it touches several places | Catches surprises before code. |
+| Open questions | if something's undecided | Otherwise the agent guesses, and you find the guess in the diff. |
+| References | if there are any | ADRs, earlier specs, integration docs. |
 
-| Section | Why it's required |
-|---------|-------------------|
-| **Goal** | *What problem, for whom*, in one paragraph. Without it the agent optimises for the wrong thing and a reviewer can't tell done from not-done. |
-| **Acceptance criteria** | The testable definition of done — these become your tests. A spec without them can't be verified, only argued about. |
-| **Out of scope** | The highest-leverage section: *"what we're NOT doing"* stops the agent (and scope creep) from wandering, better than any positive instruction. |
+### `PLAN.md` — how
 
-**Nice to have** (add as the change grows)
+| Section | | Why |
+|---------|---|-----|
+| **Technical decisions** | always | Otherwise the agent picks defaults that may fight your architecture. Cite the ADR where one applies. |
+| **File structure** | always | Every file to create or change. It stops the agent inventing a layout. |
+| **Constraints** | always | The "do NOT" list: known traps. |
+| Data model | if stored data changes | The part that's hardest to undo. |
 
-| Section | Why it helps |
-|---------|--------------|
-| **In scope** | Makes the boundary explicit when the Goal alone is ambiguous. |
-| **Impact on existing code** | Lists the files/contracts touched — catches surprises before code and tells the agent where to look. |
-| **Open questions** | Surfaces what's undecided so the agent doesn't silently guess (and you don't find the guess in the diff). |
-| **References** | ADRs, prior specs, integration docs — the lineage that keeps decisions consistent. |
+### `TASKS.md` — in what order
 
-### `PLAN.md` — the *how*
+| Section | | Why |
+|---------|---|-----|
+| **Implementation** | always | Ordered steps, each a test plus the code that passes it, ending in ` → verify:`. The suite is green after every step, so you can stop anywhere. |
+| **Verification** | in a separate `TASKS.md` | Maps every acceptance criterion to the task that proves it. In a one-file trio, naming the criterion in the task is enough. |
+| Post-merge | if something follows | The runbook, a line in `CLAUDE.md`. |
+| **Notes** | fills up as you build | Dated lines on what surprised you. The cheapest answer to *"why did we do that?"* |
 
-**Bare minimum**
-
-| Section | Why it's required |
-|---------|-------------------|
-| **Technical decisions** | The stack/pattern choices, each tied to an ADR. Without it the agent picks defaults that may fight your architecture. |
-| **File structure** | Concrete paths to create/modify — what stops the agent inventing a layout, and what `TASKS.md` and the consistency check key off. |
-| **Constraints** | The explicit *"do NOT"* list — the known failure modes the agent would otherwise walk into. |
-
-**Nice to have**
-
-| Section | Why it helps |
-|---------|--------------|
-| **Data model** | Needed *only* when persistent state is involved — DDL/entities the agent must get exactly right. |
-| **Open questions** | For *how*-level uncertainties left after the spec's are resolved. |
-| **References** | The spec, the relevant ADRs, the existing pattern file to mirror. |
-
-### `TASKS.md` — the *in what order*
-
-**Bare minimum**
-
-| Section | Why it's required |
-|---------|-------------------|
-| **Implementation (in execution order)** | The ordered steps, each ending in ` → verify:`. The order *is* the point, and a step with no verification can't tell you (or the agent) when it's done. |
-| **Verification (against acceptance criteria)** | Maps every acceptance criterion to the task(s) that prove it — the gate that says "ready to merge." |
-
-**Nice to have**
-
-| Section | Why it helps |
-|---------|--------------|
-| **Setup** | Branch, migration, env — the prerequisites before step 1. |
-| **Post-merge** | The follow-ups that always get forgotten: update the stable layer and the runbook, close the ticket. |
-| **Notes (append as you work)** | The running log of gotchas and mid-build decisions — the messy reality the worked examples show. Cheap insurance against *"why did we do that?"* |
-
-The bare-minimum rows are the sections you'll see filled in across the [worked examples](#worked-example-1--rate-limiting-on-the-orders-endpoint) below; the nice-to-haves are what a multi-module feature accumulates and a bug-fix never needs.
+Rough sizes: a spec past ~150 lines is usually two specs. A task you couldn't review in one sitting is two tasks.
 
 ### Mockups and visual artifacts
 
@@ -165,228 +105,93 @@ Match the weight to the need, lightest first:
 | Frozen PNG in the spec folder + live link in References | Pixels matter. The agent can read the image during `/sdd-build`. |
 | Throwaway HTML mockup (a spike) | The UX itself is an open question — click it, resolve the Open Question into the spec, and the spike never becomes production code. |
 
-Two honesty rules: a visual check in `TASKS.md` is a *human* step (`→ verify: screenshot side-by-side with mockup-list-view.png — human eyeball`), don't dress it up as mechanical; and concept-level product mocks belong one layer up — `docs/prd/assets/`, frozen with the PRD ([`prd-guide.md`](prd-guide.md)).
+A visual check is done by a person, so say so in the task: `→ verify: I compare the screen with mockup-list-view.png`. Mockups of the whole product go with the PRD, in `docs/prd/assets/`.
 
 ---
 
 ## When to skip parts of the trio
 
-The trio is the default for any real change. The main lever isn't *dropping* spec/plan/tasks — it's how many **files** you spread them across; only for the very smallest changes do you drop documents entirely. Match the weight to the size:
+| Change | Write |
+|--------|-------|
+| Typo, config tweak | Just the PR. |
+| Bug fix | A short spec: goal, out of scope, acceptance criteria. |
+| Small feature (1–3 files) | One file with spec, plan and tasks ([example 2](#worked-example-2--the-whole-trio-in-one-file)). |
+| Bigger feature | Three files in a folder ([example 1](#worked-example-1--rate-limiting-on-the-orders-endpoint)). |
+| Refactor | Short spec (*"nothing changes for users, these tests stay green"*), full plan and tasks. |
+| You don't know what you want yet | [Spike first](#when-you-cant-write-the-acceptance-criteria-yet). |
 
-| Change shape | How to write it |
-|--------------|-----------------|
-| One-line doc / config tweak | A PR description. No spec. |
-| Bug fix (one file, one commit) | A short `SPEC.md` — goal + acceptance criteria. Plan and tasks are implicit. |
-| Small feature (1–3 files, ~half a day) | The one-file trio — spec / plan / tasks as three sections in a single file ([Worked example 2](#worked-example-2--the-whole-trio-in-one-file)). |
-| Non-trivial feature (multiple modules, multi-day) | The full three-file trio ([Worked example 1](#worked-example-1--rate-limiting-on-the-orders-endpoint)). |
-| Refactor (no behavior change, larger surface) | Short spec + full plan + tasks — the *how* and *order* matter more than the *what*. |
-| Spike / research (discovery) | No spec yet: spike first on a throwaway branch, then write the spec from the acceptance criteria it surfaced — see [When you can't write the acceptance criteria yet](#when-you-cant-write-the-acceptance-criteria-yet) below. |
-
-The rule: **if you'd struggle to explain the change in a one-paragraph PR description, write a spec.** If the execution order would change had you been interrupted for a week, write the tasks. Reach for three *separate* files only when the plan or tasks get long, or when more than one person edits them at once — otherwise the one-file trio keeps everything in view.
-
-When in doubt, write the shorter form. You can always promote a one-file trio into three files later (nothing is rewritten, only relocated); you can't recover the time spent ceremony-ing a tiny change.
-
-### When you can't write the acceptance criteria yet
-
-Most of the time you can write the acceptance criteria up front, so the trio runs as above — spec → plan → tasks → code. Both [Worked example 1](#worked-example-1--rate-limiting-on-the-orders-endpoint) and [2](#worked-example-2--the-whole-trio-in-one-file) are that case.
-
-Sometimes you genuinely can't until you've seen something run — a new UX, an unfamiliar integration, an algorithm you have to feel out. Forcing acceptance criteria up front there just freezes a guess. The rule: **spike first, then write the spec.**
-
-1. **Spike — throwaway.** Build the smallest thing that answers the open question (a script, an HTML mockup, a branch you'll delete — the same throwaway rule as the [mockup spike](#mockups-and-visual-artifacts)). The spike's job is to *teach you the AC*, not to ship.
-2. **Then write the thin spec.** With the AC finally known, capture them and run the trio normally. The spike is deleted; production code comes from the trio, not the spike.
-
-This **defers** the order, it doesn't waive it: the spec still comes before the *production* code, and the spike never becomes that code (that's [anti-pattern 3](#3-spec-retro-fitted-from-completed-code) — a spike is throwaway, not a feature pretending to be a spec). Spike only when the AC are genuinely unknowable up front; when in doubt, write the spec. [Worked example 3](#worked-example-3--discovery-the-first-spec-was-wrong) shows the whole thing.
+The test: **if it's a bug fix, or you couldn't explain the change in a one-paragraph PR description, write a spec.** When in doubt, take the smaller form. One file splits into three later without rewriting anything.
 
 ---
 
-## How the three documents reference each other
+## Writing it with the commands
 
-The trio is most useful when each document *visibly* refers to the others — you'll see it throughout [the worked examples](#worked-example-1--rate-limiting-on-the-orders-endpoint) below. The pattern, made explicit (snippets are from Worked example 1):
+The agent types, you judge. The prompts live in the command files and nowhere else, so read those if you want the exact wording or use another agent: [`/sdd-spec`](../templates/.claude/commands/sdd-spec.md), [`/sdd-build`](../templates/.claude/commands/sdd-build.md), [`/sdd-check`](../templates/.claude/commands/sdd-check.md).
 
-**From `PLAN.md` back to `SPEC.md`:**
-- *"per spec § Open Q1 resolution"* — the plan explicitly cites where the spec decided something
-- File structure matches the *"Impact on existing code"* section of `SPEC.md` — same files listed, no surprises
-- Constraints in `PLAN.md` (*"Do NOT add Redis"*) restate constraints from `SPEC.md` § Out of scope
+1. **`/sdd-spec "<idea>"`** reads your code, drafts the spec, and stops.
+2. **You confirm the spec.** This is the most important minute in the whole method. Everything after it checks the code against the spec; nothing checks the spec against what you meant. Ask: *if exactly these criteria passed and nothing else, would I have what I want?*
+3. **It drafts the plan and tasks** and stops again. Read the file list and the decisions. Skim the rest.
+4. **`/sdd-build`** checks that it all fits together, then builds: failing test, code, commit, next.
 
-**From `TASKS.md` back to `SPEC.md`:**
-- The "Verification" section explicitly maps each AC to a task — *"AC2 → covered by AC2 test (step 9)"*
-- Post-merge actions reference docs the spec mentioned (*"runbook"*, *"CLAUDE.md"*)
+A fluent draft looks finished even when it's wrong. Be most suspicious of the acceptance criteria, of the reasons given for a decision, and of anything marked `[VERIFY]`.
 
-**From `TASKS.md` back to `PLAN.md`:**
-- Tasks follow the file structure in `PLAN.md` — no task touches files outside the listed paths
-- Each task uses the patterns the plan settled on (Options binding, middleware pattern from `AuthMiddleware`)
+`/sdd-check` is there for a second opinion on a big or risky change. Run it in a fresh session: an agent that didn't write the draft finds more.
 
-**The benefit of these explicit cross-refs:**
+### Cross-artifact consistency checks
 
-- The agent reading the trio can trace any decision back to its source
-- A reviewer can verify completeness — does every AC have a task? does every plan decision trace to the spec?
-- Future-you reads `TASKS.md`, sees *"AC4 already enforced by AuthMiddleware"*, and remembers *why* without grepping the codebase
-
-A trio without cross-references is three documents that happen to share a folder. With cross-references, it's a coherent decision chain.
+What the check looks for, in short: every criterion has a task and every task serves the spec; the plan lists every file the tasks touch; nothing from Out of scope sneaks back in; no open question is left; nothing contradicts an Accepted ADR. The full list is in [`sdd-check.md`](../templates/.claude/commands/sdd-check.md).
 
 ---
 
-## AI-assisted authoring: two commands
+## Sharpening the acceptance criteria
 
-The agent does most of the typing; you do the judging. Two shipped slash commands cover every authoring step, so the prompts live in exactly one place — the command files — and there's no second copy here to drift from them: [`/sdd-spec`](../templates/.claude/commands/sdd-spec.md) writes the **next missing piece** of the trio each time you run it (spec, then plan, then tasks), and [`/sdd-check`](../templates/.claude/commands/sdd-check.md) audits **whatever exists so far**. Not on Claude Code? Each file is a plain-markdown prompt: open it and paste the body into any agent, with your input in place of `$ARGUMENTS`.
+First drafts are vague. For each line, ask whether you could write a test from it as it stands:
 
-| Step | Command | What it does | Gate |
-|------|---------|--------------|------|
-| Draft `SPEC.md` from a one-paragraph idea | `/sdd-spec "<idea>"` | Goal, in / out of scope, acceptance criteria phrased as test names, impact on existing code (real paths from `src/`), open questions left open, `[VERIFY]` on every guess | shows the draft; you confirm the AC |
-| Review the spec for missing pieces | `/sdd-check` | Seven checks: goal as a problem, ≥ 3 out-of-scope items, testable ACs, real file paths, genuine open questions, ADR numbers that exist, nothing in scope contradicting an ADR | read-only |
-| Draft `PLAN.md` from the reviewed spec | `/sdd-spec` | Technical decisions citing active ADRs, data model only if there's persistent state, concrete file structure, constraints carried forward from Out of scope — and it won't start while the spec still has open questions | shows the draft |
-| Draft `TASKS.md` from the plan | `/sdd-spec` | Red→green order, ` → verify:` on every task, a Verification section that maps every AC, only paths from the plan | shows the draft |
-| Add task(s) to an existing list | `/sdd-spec "<tasks to add>"` | Inserts in execution order without rewriting unrelated tasks; works on a one-file trio's Tasks section too | shows the diff |
-| The gate before code | `/sdd-check` | The plan against Accepted ADRs and `ARCHITECTURE.md` (decision → ADR → consistent / contradicts), plus every AC has a task, every planned file has a task, out of scope respected, open questions resolved, no paths outside the plan | read-only |
-
-Run them in that order, with a human look between each — the gates are what keep the order honest ([anti-pattern 4](#4-trio-written-all-at-once-by-ai-without-human-verification)). `/sdd-spec` writes one piece per run, so the order is built in. The agent's draft takes 30 seconds; your edit takes 5 minutes instead of the 30 a blank page would. The two `/sdd-check` runs are the cheap ones to skip and the expensive ones to miss: a spec that "looked complete" but missed three obvious ACs, or a plan that quietly contradicts ADR-007, is far cheaper to catch here than in code review. Once `/sdd-check` passes on the full trio, `/sdd-build` takes the trio into code ([`flow-guide.md`](flow-guide.md) Step 4).
-
----
-
-## Iteration patterns — sharpening a draft
-
-A first-draft trio is almost never the right one. Three loops are common.
-
-### Loop 1: Sharpening the spec
-
-After the initial spec draft, the spec usually has:
-- Vague acceptance criteria (*"the endpoint works correctly"*)
-- Under-specified Out of Scope
-- Open questions that should have been decisions
-
-**Prompt:**
-
-```text
-Read specs/YYYY-MM-feature-slug/spec.md.
-
-For each acceptance criterion, sharpen it: if I tried to write a test
-from this line, could I? If not, rewrite it so I could. Quote the
-existing line, then propose the sharpened replacement.
-
-Also: scan In scope. For each item, propose one thing that might be
-assumed but should explicitly land in Out of scope. List candidates,
-don't edit.
-```
-
-Run this twice if needed. By the second pass, the spec is usually shippable.
-
-**What sharpening looks like** — the same spec lines, before and after:
-
-| Bad (can't be tested, only argued about) | Good (a test name falls out) |
-|------------------------------------------|------------------------------|
-| Goal: *"Add rate limiting to the API"* | Goal: *"Stop partner retry storms from flooding `POST /api/orders` — per-partner limits, configurable, observable"* |
-| *"The endpoint works correctly under load"* | *"Partner exceeding N requests in window W gets 429 with `Retry-After` in seconds"* |
-| *"Handle errors properly"* | *"Missing `X-Partner-Id` → 400 (existing behavior preserved)"* |
+| Can only be argued about | Can be tested |
+|--------------------------|---------------|
+| Goal: *"Add rate limiting to the API"* | Goal: *"Stop partner retry storms from flooding `POST /api/orders`"* |
+| *"The endpoint works correctly under load"* | *"A partner exceeding N requests in window W gets 429 with `Retry-After` in seconds"* |
+| *"Handle errors properly"* | *"Missing `X-Partner-Id` → 400"* |
 | Out of scope: *(empty)* | Out of scope: *"GET endpoints, distributed limiting, IP-based limits"* |
 
-Every left-column line is an argument waiting to happen in review; every right-column line is a test.
-
-### Loop 2: Plan refinement after spec review
-
-If the spec changes (open questions resolved, scope sharpened), the plan needs to follow. **Prompt:**
+If a draft is still soft, **prompt:**
 
 ```text
-spec.md changed since plan.md was drafted. Diff between them is roughly:
-[paste the spec change].
-
-Re-read both. Identify which Technical decisions, File structure entries,
-or Constraints in plan.md need to update to match the new spec. Don't
-modify plan.md — list the diffs I should apply.
+For each acceptance criterion: could you write a test from this line as it stands?
+If not, quote it and propose a version you could. Then list what a reader might
+assume is included that we haven't ruled out. Don't edit the file.
 ```
 
-### Loop 3: Tasks granularity review
+---
 
-Before implementation. **Prompt:**
+## When you can't write the acceptance criteria yet
 
-```text
-Read specs/YYYY-MM-feature-slug/tasks.md.
+A new UX, an unfamiliar integration, an algorithm you have to feel out: sometimes you don't know what "right" is until you've seen something run. Criteria written then are guesses. So **spike first, then write the spec.**
 
-For each task in "Implementation":
-- Estimate roughly how long it would take to complete and verify (in
-  minutes, assuming familiarity with the codebase)
-- If > 30 minutes, it's likely too big — propose how to split
-- If < 5 minutes, propose combining with a neighboring task
-- If the verification step is vague, propose a more specific one
+1. **Spike.** Build the smallest thing that answers the question: a script, an HTML mockup, a branch you'll delete. Its only job is to teach you the acceptance criteria.
+2. **Write the spec** from what you learned, and go on as usual. Delete the spike. It never becomes the code.
 
-Return a table: task #, estimate, suggestion. Don't modify the file.
-```
-
-After these three loops, the trio is usually ready to drive implementation. *Usually* — not always: sometimes implementation itself shows an acceptance criterion was wrong. That's the next loop.
-
-### When the code shows the spec was wrong
-
-The three loops above sharpen the trio *before* code. One more runs *during* it: you start implementing and an acceptance criterion turns out wrong. That's expected, not a failure — and while the spec isn't merged yet, it isn't frozen, so the fix is cheap. The rule: **fix the spec before merge.** Edit it in place, add a dated line to the trio's Notes saying what changed and why, update `PLAN.md`/`TASKS.md`, and re-run `/sdd-check`. The canonical rule lives in [the overview's spec lifecycle](spec-driven-development-guide.md#spec-status-lifecycle); `/sdd-build`'s *"that's a spec gap, not a cue to improvise"* is the same rule seen from the command side. The freeze starts at *merge* — everything before it is allowed to change. (Once shipped, a change is a *new* spec, not an edit — [golden rule 10](#golden-rules-for-trio-authoring).)
+[Worked example 3](#worked-example-3--discovery-the-first-spec-was-wrong) shows this, including the part where the first spec was still wrong.
 
 ---
 
-## Cross-artifact consistency checks
+## When the code shows the spec was wrong
 
-The consistency checks I'd add as either subagent calls or the `/sdd-check` slash command:
+You start building and a criterion turns out wrong. That's normal, and cheap while the spec isn't merged: **fix it in place, add a dated line to Notes saying what changed and why, adjust the plan and tasks, carry on.**
 
-1. **AC → task coverage.** Every acceptance criterion in `SPEC.md` has at least one task that produces evidence for it.
-2. **Out-of-scope respect.** Every item in `SPEC.md` § Out of scope appears nowhere in `PLAN.md` or `TASKS.md`.
-3. **Open question resolution.** Every `[ ]` in `SPEC.md` § Open Questions is either marked `[x]` with resolution noted, OR moved to a new ADR (cited in References).
-4. **Plan ↔ ADR consistency.** Every technical decision in `PLAN.md` is either an existing Accepted ADR, a new ADR, or trivially in-line with existing conventions (no contradictions).
-5. **File-path consistency.** Every file modified by a task in `TASKS.md` is listed in `PLAN.md` § File structure; no surprise files.
-6. **Cross-document language.** Same vocabulary used across all three (the `SPEC.md` says *"rate limit breach"*; the `TASKS.md` shouldn't suddenly call it *"quota exceeded"*).
-7. **Reference integrity.** Every cited ADR number exists in `docs/adr/`; every cited spec slug exists in `specs/`; every cited file path exists in the repo.
+The freeze starts at merge. After that, a change to the feature gets a new spec. (What a frozen spec means, and what to do when one goes stale: [overview § Spec status lifecycle](spec-driven-development-guide.md#spec-status-lifecycle).)
 
-A trio that passes these seven checks is ready for implementation. A trio that fails on (1) or (4) usually loops back through review.
-
-`/sdd-check` runs checks 1–5 as a read-only audit (plus: every planned file has a task); 6 and 7 are yours on review. For when an LLM check should warn rather than block, and what's worth mechanizing at all, see [`quality-gates-guide.md`](quality-gates-guide.md).
+If instead the agent can't build from a spec that's right, it's usually missing something: [when the agent can't build from the spec](working-with-agents-guide.md#when-the-agent-cant-build-from-the-spec).
 
 ---
 
-## Cross-trio anti-patterns
+## What goes wrong
 
-The five most damaging mistakes specific to writing the trio together.
-
-### 1. Plan written before spec is finalized
-
-Engineer drafts spec, doesn't wait for review, starts writing plan. Plan locks in architectural choices that the spec review then invalidates. Result: plan thrown out and rewritten.
-
-**Fix:** Spec must be reviewed (Open Questions resolved, ACs sharpened) before plan starts — `/sdd-spec` won't draft the plan while open questions remain. Imposing a 24-hour SLA on spec review usually fixes this.
-
-### 2. Tasks written before plan
-
-The agent (or impatient engineer) jumps from spec to tasks, skipping plan. Tasks assume implementation order without knowing decisions — frequently produces tasks like *"add validation"* with no clear pattern to follow.
-
-**Fix:** Tasks reference patterns from the plan (*"follow the middleware pattern from `AuthMiddleware`"*). If the plan isn't written, tasks can't make those references.
-
-### 3. Spec retro-fitted from completed code
-
-Engineer codes the feature first, then writes spec to "document what got built." The spec is no longer a spec — it's reverse-engineered description. Worse: it claims to be the spec, fooling future readers.
-
-**Fix:** If you've already written code and want to document it, file under `docs/<feature>.md`, not `specs/`. Specs ship before code (see [`legacy-to-sdd-migration-guide.md`](legacy-to-sdd-migration-guide.md) for the discipline applied to whole codebases).
-
-### 4. Trio written all at once by AI without human verification
-
-The agent generates all three documents in one prompt. They're plausible-sounding, internally consistent, and partly wrong. The Context section invents constraints; the Alternatives Rejected lists generic options; the tasks reference files that don't exist.
-
-**Fix:** Author the trio iteratively. Spec first; review. Plan from reviewed spec; review. Tasks from reviewed plan; verify. Each step is human-gated even if the agent does the typing.
-
-### 5. The trio that doesn't audit
-
-Three documents in `specs/YYYY-MM-feature-slug/`. Each looks complete in isolation. But:
-- An AC in `SPEC.md` isn't covered by any task
-- A "decision" in `PLAN.md` contradicts ADR-007
-- A task in `TASKS.md` touches a file that's not in `PLAN.md` § File structure
-
-The implementation proceeds anyway. Code reviewer catches the gap. Now you're patching specs after the fact.
-
-**Fix:** Run `/sdd-check` ([the checks it makes](#cross-artifact-consistency-checks)) before the first commit — or wire it into a hook that runs on PR open.
-
----
-
-## Slash commands worth having
-
-The whole pipeline ships ready-made as four commands, plus one you run once per project, in [`templates/.claude/commands/`](../templates/.claude/commands/) — copy the folder into your project's `.claude/` and adjust the paths inside to match your layout. Around the trio:
-
-- **Upstream** — [`/sdd-prd`](../templates/.claude/commands/sdd-prd.md) drafts a PRD (from an idea, or backfilled from a working PoC) and, once it's accepted, slices it into the PRD's Feature breakdown; [`/sdd-architecture`](../templates/.claude/commands/sdd-architecture.md) lays the once-per-project foundation — `ARCHITECTURE.md` plus a stub ADR per hard-to-reverse decision — that `/sdd-check` later checks every plan against. Details: [`prd-guide.md`](prd-guide.md).
-- **The trio** — `/sdd-spec` and `/sdd-check`, one row per step in [§ AI-assisted authoring](#ai-assisted-authoring-two-commands) above.
-- **Downstream** — [`/sdd-build`](../templates/.claude/commands/sdd-build.md) works `TASKS.md` task by task red→green, commits each green task, then runs the break-the-code check ([`flow-guide.md`](flow-guide.md) Step 4, [`testing-guide.md`](testing-guide.md)).
-
-The one-screen list of all five is the cheat sheet in [`templates/.claude/README.md`](../templates/.claude/README.md); the order you run them in is [`flow-guide.md`](flow-guide.md). For writing your own, see [`working-with-agents-guide.md` § Claude Code Building Blocks](working-with-agents-guide.md#claude-code-building-blocks).
+1. **Everything generated in one go.** Spec, plan and tasks from a single prompt agree with each other and are wrong together. Confirm the spec before there's a plan.
+2. **The spec written after the code.** It's a description that claims to be an intention. Put it in `docs/<feature>.md` if you need it, not in `specs/`.
+3. **Padding.** Out-of-scope items nobody would have assumed, open questions with obvious answers, a plan that repeats `CLAUDE.md`. Every filler line makes the real ones easier to miss.
+4. **A plan that quietly contradicts an ADR.** The check catches it, if the ADR is written down.
+5. **Tidying up afterwards.** Leave the Notes messy. They're worth more than a clean rewrite.
 
 ---
 
@@ -394,7 +199,7 @@ The one-screen list of all five is the cheat sheet in [`templates/.claude/README
 
 The scenario: partner integrations occasionally enter retry storms, and the orders endpoint gets pummeled. We need per-partner rate limiting with proper 429 responses and observability.
 
-Below: all three documents, fully filled in, for this single feature. Read them as one continuous piece — notice how each references the previous ones.
+All three documents as they looked at merge: boxes ticked, Notes left messy. Each one cites the one before it (*"per spec § Open Q1"*), so any decision can be traced back.
 
 ### `specs/2026-05-orders-rate-limit/spec.md`
 
@@ -424,13 +229,12 @@ configurable per partner and observable in production.
 
 ## Acceptance criteria
 
-- [ ] AC1: `POST /api/orders` with valid `X-Partner-Id` returns 201 on the first N requests within window W
-- [ ] AC2: Same partner exceeding N requests in window W gets 429 with `Retry-After` header containing seconds-until-reset
-- [ ] AC3: Different partners have independent counters (one partner's burst does not affect another)
-- [ ] AC4: Missing `X-Partner-Id` header → 400 Bad Request (existing behavior preserved)
-- [ ] AC5: Configuration loaded from `appsettings.json` § `RateLimits:Orders`
-- [ ] AC6: Prometheus counter `orders_rate_limit_breaches_total{partner_id}` increments on each 429
-- [ ] AC7: Integration test covers AC1–AC4 against Testcontainers Postgres + in-memory rate-limit store
+- [x] AC1: `POST /api/orders` with valid `X-Partner-Id` returns 201 on the first N requests within window W
+- [x] AC2: Same partner exceeding N requests in window W gets 429 with `Retry-After` header containing seconds-until-reset
+- [x] AC3: Different partners have independent counters (one partner's burst does not affect another)
+- [x] AC4: Missing `X-Partner-Id` header → 400 Bad Request (existing behavior preserved)
+- [x] AC5: Limits come from `appsettings.json` § `RateLimits:Orders`; a partner with its own entry gets that limit, the others get the default
+- [x] AC6: Prometheus counter `orders_rate_limit_breaches_total{partner_id}` increments on each 429
 
 ## Impact on existing code
 
@@ -439,11 +243,10 @@ configurable per partner and observable in production.
 - `src/Api/Configuration/` — new `RateLimitOptions.cs` bound to `appsettings.json`
 - `appsettings.json` — new `RateLimits:Orders` section
 - No changes to `src/Domain/` or `src/Infrastructure/` (rate limiting is an API concern)
-- No changes to existing controllers (middleware scoped to `OrdersController` only)
 
 ## Open questions
 
-- [x] In-memory store sufficient, or do we need Redis? → **Resolved**: single-instance fine for current load; defer Redis to spec `2026-Q3-distributed-rate-limit`
+- [x] In-memory store sufficient, or do we need Redis? → **Resolved**: single-instance fine for current load; Redis waits for a second instance
 - [x] Burst allowance (token bucket) vs strict fixed window? → **Resolved**: fixed window for v1
 - [x] What to log on breach beyond Prometheus? → **Resolved**: Serilog Information level with `partner_id`, no body
 - [x] What's the default limit, and can partners negotiate higher? → **Resolved**: default 100 req / 60s; per-partner overrides in `appsettings.json` keyed by `partner_id`; no runtime changes in v1 (config reload deferred)
@@ -465,7 +268,7 @@ configurable per partner and observable in production.
 ## Technical decisions
 
 - Stack: .NET 8 ASP.NET Core middleware (consistent with the existing middleware in `src/Api/Middleware/` — see `AuthMiddleware`)
-- Store: in-memory `MemoryCache`-backed counter (single-instance, per spec § Open Q1 resolution)
+- Store: in-memory `ConcurrentDictionary`, expired buckets cleaned up by the service (single instance, per spec § Open Q1 resolution)
 - Algorithm: fixed window, 60-second buckets per `partner_id` (per spec § Open Q2 resolution)
 - Config binding: Options pattern; `RateLimitOptions` bound to `RateLimits:Orders` section
 - Metrics: use existing `IMetricsCollector` interface (avoid adding a new dependency)
@@ -480,7 +283,7 @@ ConcurrentDictionary<string partnerId, RateLimitBucket>
   RateLimitBucket: { Count, WindowStart, ResetAt }
 ```
 
-Eviction: bucket expires when `ResetAt < UtcNow`; cleaned via `MemoryCache` TTL.
+A bucket expires when `ResetAt < UtcNow`; the service drops it on the next call.
 
 ## File structure
 
@@ -494,10 +297,12 @@ src/Api/
 │   └── RateLimitService.cs           # new — counter logic, testable in isolation
 ├── Controllers/
 │   └── OrdersController.cs           # modified — wire middleware
-└── Startup.cs                         # modified — register middleware + options
+├── Program.cs                        # modified — register middleware + options
+└── appsettings.json                  # modified — RateLimits:Orders section
 
-tests/Api.Integration/
-└── RateLimitTests.cs                 # new — covers AC1–AC4
+tests/
+├── Api.Unit/RateLimitServiceTests.cs     # new — window logic, options binding
+└── Api.Integration/RateLimitTests.cs     # new — covers AC1–AC4, AC6
 ```
 
 ## Constraints
@@ -525,45 +330,33 @@ None — all resolved during spec review (see `spec.md` § Open questions).
 ```markdown
 # Tasks: Rate limiting for the orders API
 
-> Order matters. Each task has its own verification. Check off as you go.
-
-## Setup
-
-- [ ] Create branch `feature/2026-05-orders-rate-limit`
-- [ ] Open `spec.md` + `plan.md` alongside the task list
-
 ## Implementation (in execution order)
 
-- [ ] 1. Write the failing integration test for AC1 (happy path: 201 under limit) → verify: test fails with "endpoint exists but no rate-limit logic" output
-- [ ] 2. Add `RateLimitOptions.cs` with bindings for `MaxRequests` and `WindowSeconds` per partner → verify: `dotnet build` succeeds; options bind correctly in a unit test
-- [ ] 3. Add `appsettings.json` § `RateLimits:Orders` with example values → verify: app starts; options injected via DI
-- [ ] 4. Implement `RateLimitService.IsAllowed(partnerId)` with fixed-window logic + unit tests → verify: unit tests cover under-limit / at-limit / just-over-limit / different-partners cases
-- [ ] 5. Implement `RateLimitMiddleware` that calls the service and returns 429 + `Retry-After` on breach → verify: integration test for AC1 now passes
-- [ ] 6. Wire middleware into pipeline scoped to `OrdersController.Post` only → verify: `GET /api/orders` still works; `POST` is gated
-- [ ] 7. Add Prometheus counter `orders_rate_limit_breaches_total{partner_id}` → verify: counter increments observable in `/metrics` endpoint after a forced breach
-- [ ] 8. Add Serilog Information log on each 429 with `partner_id` field → verify: log line appears in test output
-- [ ] 9. Add remaining integration tests (AC2, AC3, AC4) → verify: full test suite green
+- [x] 1. `RateLimitOptions.cs` + `appsettings.json` § `RateLimits:Orders` → verify: binding test passes, including a per-partner override
+- [x] 2. `RateLimitService.IsAllowed(partnerId)` → verify: unit tests for under / at / over the limit, two partners, window rollover
+- [x] 3. `RateLimitMiddleware` calling the service, wired to `POST /api/orders` only → verify: AC2 integration test passes (before this task it got 201); `GET /api/orders` unaffected
+- [x] 4. Tests for AC1, AC3, AC4 → verify: green right away, since tasks 2–3 already cover them; each goes red when its rule is broken
+- [x] 5. Counter `orders_rate_limit_breaches_total{partner_id}` → verify: test sees it go up by one per 429
+- [x] 6. Serilog Information line on each 429 with `partner_id`, no body → verify: test finds the line in the log output
 
 ## Verification (against acceptance criteria)
 
-- [ ] AC1: First N requests within window W return 201 — covered by test in step 1
-- [ ] AC2: N+1 request gets 429 + `Retry-After` — covered by AC2 test (step 9)
-- [ ] AC3: Independent counters per partner — covered by AC3 test (step 9)
-- [ ] AC4: Missing `X-Partner-Id` → 400 — covered by AC4 test (step 9)
-- [ ] AC5: Config from appsettings.json — covered by step 3 + binding test
-- [ ] AC6: Prometheus counter increments — covered by step 7
-- [ ] AC7: Integration test suite green — covered by all tests above
+- [x] AC1: first N requests return 201 — task 4
+- [x] AC2: request N+1 gets 429 + `Retry-After` — task 3
+- [x] AC3: independent counters per partner — tasks 2, 4
+- [x] AC4: missing `X-Partner-Id` → 400 — task 4
+- [x] AC5: limits come from `appsettings.json` — task 1
+- [x] AC6: breach counter increments — task 5
 
 ## Post-merge
 
-- [ ] Update `docs/runbooks/orders-api-degraded.md` with a new "check rate-limit breaches" diagnostic step
-- [ ] Add a line to `CLAUDE.md` § Conventions: *"Per-endpoint middleware → `src/Api/Middleware/` with options bound from `appsettings.json`"*
-- [ ] Close ticket ORDERS-1234
+- [x] Update `docs/runbooks/orders-api-degraded.md` with a new "check rate-limit breaches" diagnostic step
+- [x] Add a line to `CLAUDE.md` § Conventions: *"Per-endpoint middleware → `src/Api/Middleware/` with options bound from `appsettings.json`"*
 
 ## Notes (append as you work)
 
-- [2026-05-15]: AC4 (missing `X-Partner-Id` → 400) is already enforced by existing `AuthMiddleware`. Step 9's AC4 test is just a regression guard.
-- [2026-05-16]: `MemoryCache` TTL had an eviction-timing edge case in tests — switched to explicit cleanup in service. Documented in `plan.md` Technical decisions.
+- [2026-05-15]: AC4 (missing `X-Partner-Id` → 400) is already enforced by existing `AuthMiddleware`. The AC4 test in task 4 is just a regression guard.
+- [2026-05-16]: `MemoryCache` expiry had a timing edge case in tests. Switched to a dictionary with explicit cleanup; updated `plan.md`.
 - [2026-05-16]: Load test (500 rps, single partner) exposed a race — two threads read-then-incremented the counter and both passed the limit. Switched to a per-`partner_id` lock in `RateLimitService`; added the atomicity constraint to `plan.md`.
 - [2026-05-17]: The AC2 window-boundary test was flaky — it depended on wall-clock and failed when the 60s window rolled mid-test. Injected an `IClock` and froze time in the test, instead of a `Thread.Sleep` hack.
 ```
@@ -572,15 +365,10 @@ None — all resolved during spec review (see `spec.md` § Open questions).
 
 ## Worked example 2 — the whole trio in one file
 
-Some changes are too big for a bare bugfix spec — they have real *how* and *order* decisions — but too small to deserve three separate files and a folder. Keep all three concerns; just collapse them into one file with three sections.
-
-Here's a small feature — pagination on a list endpoint — written as a single `specs/2026-06-orders-pagination.md`:
+Pagination on a list endpoint: big enough to need decisions about *how* and *in what order*, too small for a folder. One file, `specs/2026-06-orders-pagination.md`:
 
 ```markdown
 # Add pagination to `GET /api/orders`
-
-> Small feature: spec + plan + tasks as three sections in one file.
-> Split into a `specs/2026-06-orders-pagination/` folder with separate files only if it grows.
 
 ## Spec — what & why
 
@@ -599,10 +387,10 @@ sane defaults.
 - Sort controls (separate change)
 
 **Acceptance criteria**
-- [ ] AC1: no params → first 50 orders + envelope (`page=1`, `pageSize=50`, `totalCount=N`)
-- [ ] AC2: `?page=2&pageSize=20` → orders 21–40
-- [ ] AC3: `?pageSize=500` → 400, message "pageSize exceeds max of 200"
-- [ ] AC4: `?page=999` past the end → 200 with an empty list (not an error)
+- [x] AC1: no params → first 50 orders + envelope (`page=1`, `pageSize=50`, `totalCount=N`)
+- [x] AC2: `?page=2&pageSize=20` → orders 21–40
+- [x] AC3: `?pageSize=500` → 400, message "pageSize exceeds max of 200"
+- [x] AC4: `?page=999` past the end → 200 with an empty list (not an error)
 
 ## Plan — how
 
@@ -614,11 +402,9 @@ sane defaults.
 
 ## Tasks — in what order
 
-- [ ] 1. Failing integration test for AC1 → verify: fails (no envelope yet)
-- [ ] 2. Add `PaginationQuery` + `PagedResult` records → verify: build green, range validation unit-tested
-- [ ] 3. `OrderRepository.List(skip, take)` with OFFSET/FETCH + count → verify: repo test returns the right slice and total
-- [ ] 4. Wire `OrdersController.Get` to bind the query and return `PagedResult` → verify: AC1 passes
-- [ ] 5. Tests for AC2–AC4 → verify: suite green
+- [x] 1. `PaginationQuery` + `PagedResult` records → verify: unit tests for the defaults and the 200 limit (AC3)
+- [x] 2. `OrderRepository.List(skip, take)` with OFFSET/FETCH + count → verify: repo tests for the right slice, the total, and a page past the end (AC2, AC4)
+- [x] 3. `OrdersController.Get` binds the query and returns `PagedResult` → verify: integration tests for AC1–AC4 over HTTP pass
 
 ## Notes
 
@@ -626,14 +412,7 @@ sane defaults.
 - Deep pages (`?page=900`) are slow: OFFSET scans then discards rows. Fine now (partners page shallow); when it bites, switch to the keyset pagination already parked in *Out of scope*.
 ```
 
-**Why one file works here:**
-
-- The three sections still appear **in order** — you read top-to-bottom and the discipline holds. The order is the method; the file count isn't.
-- A small feature's plan and tasks are short. Three nearly-empty files cost more attention — a folder, cross-references, open tabs — than three headings in one.
-- Cross-references collapse to *"see the section above"* — no need to cite `PLAN.md` by name when it's fifteen lines up.
-- It promotes cleanly: if the change grows, move the three sections into `SPEC.md` / `PLAN.md` / `TASKS.md` in a folder of the same name. Nothing is rewritten, only relocated.
-
-Reach for the one-file trio when a change has genuine *how* and *order* decisions but separate files would just be padding. Reach for the full three-file trio when the plan or tasks get long, or when more than one person edits them at once.
+The three sections still come in order, which is the point; the file count isn't. If the change grows, move the sections into `spec.md`, `plan.md` and `tasks.md` in a folder of the same name. Nothing gets rewritten. Go for three files when the plan or tasks get long, or when more than one person edits them.
 
 ---
 
@@ -657,29 +436,14 @@ Not every feature can be specced up front. Ops asks for *"a view of which export
   status, newest first."* Building it, the ops reviewer pointed out they'd still have
   to eyeball every row to find the bad ones — a list of statuses isn't a "needs
   attention" view. Replaced it with the `stuck` / `partial` signals the spike had
-  actually surfaced. Not merged yet, so not frozen: an in-place edit + a re-run of
-  `/sdd-check`, not a new spec.
+  actually surfaced. Not merged yet, so not frozen: an in-place edit,
+  not a new spec.
 ```
 
 The whole file — spec, plan, and tasks, with the spike recorded as step 0 — is in the example app: [`examples/order-export/specs/2026-03-batch-status-view.md`](../examples/order-export/specs/2026-03-batch-status-view.md). There it also shows re-slicing: the feature was pulled ahead of another one once operators kept asking *"did my batch actually go out?"*
 
-**Why this is the honest case.** Even after the spike, the first acceptance criterion was *wrong* — and that isn't a failure, it's the spike-first rule working. Because the spec wasn't merged yet, fixing it was an in-place edit plus one dated line in Notes ([§ When the code shows the spec was wrong](#when-the-code-shows-the-spec-was-wrong)), not a new spec. The freeze starts at merge; everything before it is allowed to be wrong on the way to right. Keep the Notes line — that fossil is more useful than a clean history.
+Even after the spike, the first criterion was wrong. That's ordinary. The spec wasn't merged, so fixing it took an edit and one dated line ([§ When the code shows the spec was wrong](#when-the-code-shows-the-spec-was-wrong)). Keep that line: it tells the next reader why the obvious list view isn't there.
 
 ---
 
-## Golden rules for trio authoring
-
-1. **Order is the discipline — within a slice.** Spec → plan → tasks → code; skipping or reversing produces worse output for the same total effort. *Between* slices you loop (ship the thinnest slice, learn, spec the next) — looping between slices isn't skipping the order inside one.
-2. **Each document references the previous one explicitly.** Without cross-refs, you have three documents that share a folder, not a coherent decision chain.
-3. **The agent drafts; you judge.** Especially for Context, Alternatives Rejected, and Acceptance Criteria — the agent's plausible-sounding fills are most likely to be wrong here.
-4. **Human gates between artifacts.** Spec → review → plan → review → tasks → verify. No skipping reviews because *"the agent said it was fine."*
-5. **A consistency check before the first commit.** Run `/sdd-check` (or paste its command file into your agent) before you start implementing; catch contradictions when they're cheap to fix.
-6. **Compress for small changes.** A bugfix doesn't need three documents. A short spec is enough. The trio is for changes worth the ceremony.
-7. **Out of scope is the most important section in SPEC.md.** It does more to prevent drift than any positive guidance.
-8. **Every AC traces to a task. Every task traces to an AC.** No orphans.
-9. **Open questions resolve, they don't linger.** A `Proposed` ADR > 1 month old, or an Open Question still `[ ]` two weeks into a spec, is rot.
-10. **The trio freezes after merge.** Don't tidy retrospectively. The messy reality of `TASKS.md` notes is more valuable than a clean rewrite.
-
----
-
-*This guide complements [`spec-driven-development-guide.md`](spec-driven-development-guide.md) § "The trio" (rules of thumb and the spec status lifecycle), [`working-with-agents-guide.md`](working-with-agents-guide.md) § "Working on Specs, ADRs, and Refactors" (the prompts for after-creation), and [`sdd-in-teams-guide.md`](sdd-in-teams-guide.md) § "Spec lifecycle" (who owns what). Together they form the complete picture: principles in main SDD, practice here, post-spec implementation in working-with-agents, ownership in teams.*
+*Related: [`flow-guide.md`](flow-guide.md) (the steps around this one), [`testing-guide.md`](testing-guide.md) (making the tests trustworthy), [`sdd-in-teams-guide.md`](sdd-in-teams-guide.md) (doing this with other people).*

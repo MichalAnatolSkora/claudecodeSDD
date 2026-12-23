@@ -12,12 +12,9 @@
 4. [Week 2 on: specs for new work only](#week-2-on-specs-for-new-work-only)
 5. [Month 1 on: ADRs when something triggers them](#month-1-on-adrs-when-something-triggers-them)
 6. [As needed: operational docs](#as-needed-operational-docs)
-7. [Later: turn repeat prompts into commands](#later-turn-repeat-prompts-into-commands)
-8. [More audit prompts](#more-audit-prompts)
-9. [What goes wrong](#what-goes-wrong)
-10. [What it looks like (worked examples)](#what-it-looks-like-worked-examples)
-11. [Timeline and signals](#timeline-and-signals)
-12. [Golden rules](#golden-rules)
+7. [More audit prompts](#more-audit-prompts)
+8. [What goes wrong](#what-goes-wrong)
+9. [What it looks like (worked examples)](#what-it-looks-like-worked-examples)
 
 ---
 
@@ -69,7 +66,7 @@ The report tells you two things: what you already have (keep it — don't rewrit
 
 ## Week 1: the foundation
 
-Week 1 produces 3 files (sometimes 4). Don't try for more.
+Week 1 produces `CLAUDE.md`, `ARCHITECTURE.md`, an ADR or two, and maybe `DOMAIN.md`. Don't try for more.
 
 ### Day 1 — `CLAUDE.md`
 
@@ -81,6 +78,7 @@ The one file the agent reads every session. Draft it from the audit:
 From your audit, draft a CLAUDE.md. Sections:
 - Project overview (1 paragraph)
 - Stack (tech, versions, key libraries)
+- Commands (run, test, lint — run each one first to check it works)
 - Conventions (the patterns to follow — be specific)
 - Do NOT (the anti-patterns — name them)
 - File organization (where things live)
@@ -93,7 +91,7 @@ Then cut hard. The agent invents conventions that aren't real, misses the unwrit
 
 ### Day 2–3 — `ARCHITECTURE.md`
 
-Run the shipped command [**`/sdd-architecture`**](../templates/.claude/commands/sdd-architecture.md) (it picks its *from code* mode on an existing codebase). It scans the source and follows imports to the real boundaries (not the folder names), then drafts a short, structural `ARCHITECTURE.md`: components one line each, where I/O and cross-cutting concerns live, and the main data flow including the failure path. It also stubs a *reactive* ADR for each load-bearing decision already in force (the ORM, the scheduler, the service shape), and marks every inference `[VERIFY]`. It describes what's there rather than what should be. Not on Claude Code? Paste the command file's body into your agent.
+Run the shipped command [**`/sdd-architecture`**](../templates/.claude/commands/sdd-architecture.md) (it picks its *from code* mode on an existing codebase). It scans the source and follows imports to the real boundaries (not the folder names), then drafts a short, structural `ARCHITECTURE.md`: components one line each, where I/O and cross-cutting concerns live, and the main data flow including the failure path. It also drafts an ADR for each big decision already in force (the ORM, the scheduler, the service shape), and marks every inference `[VERIFY]`. It describes what's there rather than what should be. Not on Claude Code? Paste the command file's body into your agent.
 
 Review it with someone who knows the system — the agent draws boundaries that aren't enforced and misses ones that are.
 
@@ -111,7 +109,7 @@ Have a domain expert check it — the agent gets definitions *almost* right, and
 
 ### Day 5 — the first ADR
 
-Pick the **one** decision the agent keeps fighting, or the one a new hire would re-litigate. Write it as `ADR-001`, `Accepted`, dated today, and say in the Context that it's written after the fact:
+`/sdd-architecture` drafted an ADR for each big decision it found. Keep the ones the agent would fight or a new hire would question, and delete the rest. The agent can't know *why* a decision was made, so fill in the Context yourself and say that it's written after the fact:
 
 ```markdown
 ## Context
@@ -121,7 +119,7 @@ because the agent keeps proposing [the rejected alternative]. Sources: team
 memory and code archaeology — some detail is reconstructed.
 ```
 
-Honest about being retroactive beats pretend-history. Add it to `CLAUDE.md`'s Active decisions. (Format and lifecycle: [`adr-guide.md`](adr-guide.md).)
+No big decisions found? Skip this day. (Format and lifecycle: [`adr-guide.md`](adr-guide.md).)
 
 ---
 
@@ -133,15 +131,11 @@ From week 2, every non-trivial change goes through the trio.
 - **Don't** write specs for code you're not touching.
 - **Do** write a spec for anything you'd explain in more than a paragraph: new features, real refactors.
 
-After a month or two you'll have a `specs/` folder with 5–15 real entries, each linked from a PR. If you need to describe how an *existing* feature works (say, to onboard someone), that's `ARCHITECTURE.md` or a `docs/<feature>.md` — not a spec. **Specs describe what changed, not what exists.**
+If you need to describe how an *existing* feature works (say, to onboard someone), that's `ARCHITECTURE.md` or a `docs/<feature>.md` — not a spec. **Specs describe what changed, not what exists.**
 
-You don't have to hand-type the spec/plan/tasks prompts — the commands ship with this repo. Drop them in:
+[Install the commands](../README.md#start-using-it), then it's `/sdd-spec` and `/sdd-build`. ([`flow-guide.md`](flow-guide.md), [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md).)
 
-```bash
-npx degit MichalAnatolSkora/claudecodeSDD/templates/.claude .claude
-```
-
-Then it's `/sdd-spec` (spec, then plan, then tasks) → `/sdd-check` → `/sdd-build`. (The whole loop, step by step: [`flow-guide.md`](flow-guide.md). The trio itself: [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md).)
+**No tests in the area you're changing?** Make the first task a few tests that pin down what the code does *today*. Without them `/sdd-build` can't tell whether it broke something.
 
 ---
 
@@ -153,38 +147,13 @@ Write an ADR when:
 2. You're tempted to re-open a settled decision → write the ADR that closes the door (or `Supersedes` it).
 3. A new hire asks *"why is this done this way?"* twice → a twice-asked question is an ADR waiting to happen.
 
-Expect roughly **one a month** for the first six months. Don't write 20 ADRs in week 1 to "document the architecture" — most will be wrong, and all will rot. (Mechanics: [`adr-guide.md`](adr-guide.md).)
+Don't write twenty in week 1 to "document the architecture". Most would be guesses. (Mechanics: [`adr-guide.md`](adr-guide.md).)
 
 ---
 
 ## As needed: operational docs
 
-Each of these is born from a real event, not written on day 1:
-
-| Trigger | Doc to create |
-|---------|---------------|
-| First production incident | `RUNBOOK.md` (an entry for that incident) |
-| First *"what changed in version X?"* | `CHANGELOG.md` |
-| First time onboarding takes > 1 hour | `ONBOARDING.md` + `.env.example` + `CONFIG.md` |
-| First external contributor PR | `CONTRIBUTING.md` |
-| Third *"how do we test X?"* | `TESTING.md` (see [`testing-guide.md`](testing-guide.md)) |
-| First wrong code against an external API | `docs/integrations/<vendor>.md` |
-| First incident worth not repeating | `docs/postmortems/<date>.md` |
-
-Write any of these before the trigger and you get a doc that's wrong, generic, or both.
-
----
-
-## Later: turn repeat prompts into commands
-
-After a month of real use you'll notice yourself typing the same prompts. That's the signal to package them.
-
-- **You don't have to build the trio commands** — this repo ships them ready-made (`/sdd-prd`, `/sdd-spec`, `/sdd-check`, `/sdd-build`, plus the once-per-project `/sdd-architecture`). Copy them with the one-liner above.
-- **Your own repeated prompts** → a slash command. Anything you've typed 5+ times becomes a single `.claude/commands/<name>.md` (e.g. an `audit-docs` or `end-session` prompt).
-- **Repeated read-heavy audits** (doc-staleness, ADR-vs-code checks) → a subagent, so they don't bloat your main session.
-- **Invariants you want enforced** (block edits to accepted ADRs, block edits to merged specs) → a `settings.json` hook.
-
-Don't do this in week 1. The prompts that *look* recurring on day 1 are mostly wrong; the real ones surface after a few weeks of use. (Mechanics: [`working-with-agents-guide.md` § Claude Code Building Blocks](working-with-agents-guide.md#claude-code-building-blocks).)
+Runbook, changelog, onboarding notes, integration docs: each when something asks for it, not on day 1. The triggers are in [the overview's table](spec-driven-development-guide.md#add-the-rest-reactively-not-proactively).
 
 ---
 
@@ -202,14 +171,6 @@ but aren't in CLAUDE.md. For each: the convention (1 sentence), an example file,
 and whether it's universal or partial. I'll decide what to add to CLAUDE.md.
 ```
 
-**Check migration progress:**
-
-```text
-Compare this repo to a mature SDD one (CLAUDE.md, ARCHITECTURE.md, DOMAIN.md,
-ADRs, specs/, runbook). For each: present? being updated (last commit)? any
-stale content (dead commands, broken references)? Markdown report.
-```
-
 ---
 
 ## What goes wrong
@@ -218,14 +179,14 @@ The common migration mistakes:
 
 1. **The big-bang doc sprint.** Two weeks, 50 files, a wall of agent-confusing text — stale by week 3. Docs written away from the code change that motivated them drift immediately. *Fix:* foundation across week 1, then forward-only.
 2. **Documenting decisions you weren't there for.** An `ADR-001` about *"why we chose Java in 2018"* with a made-up Context. *Fix:* document it as understood *today*, dated today, noting it's reconstructed.
-3. **Specs for shipped code.** A *"spec for the 2022 auth system"* is fan fiction. *Fix:* describe existing features in `ARCHITECTURE.md` or `docs/<feature>.md`; specs are for what changes.
-4. **`CLAUDE.md` as a wall of text.** 2,000 lines means the important rules get the same weight as filler. *Fix:* it's a pointer file — what matters and where to look. 100–250 lines; cut the generic.
+3. **Specs for shipped code.** A *"spec for the 2022 auth system"* is a guess. *Fix:* describe existing features in `ARCHITECTURE.md` or `docs/<feature>.md`; specs are for what changes.
+4. **`CLAUDE.md` as a wall of text.** 2,000 lines means the important rules get the same weight as filler. *Fix:* it's a pointer file — what matters and where to look. Under 200 lines; cut the generic.
 5. **`CLAUDE.md` from `tree -L 3`.** *"src/ is for source code"* — the agent already knows. *Fix:* only write conventions the agent would otherwise get wrong.
 6. **ADRs from `git log`.** The log has the *what*, not the *why* — and the why is the whole point. *Fix:* the agent drafts the structure; a human supplies the why.
-7. **A runbook before any incident.** Untested *"restart the service"* steps become a 3 a.m. landmine. *Fix:* first incident → first entry, within 24h.
+7. **A runbook before any incident.** Untested *"restart the service"* steps become a 3 a.m. landmine. *Fix:* first incident → first entry, the next day.
 8. **Mirroring Confluence/Notion wholesale.** Most of it is discussion and status, not repo content. *Fix:* during the audit, link the pages that are still authoritative, distill the load-bearing ones into the repo, leave the rest.
 9. **Archiving old docs on day 1.** The old doc is partly right; your fresh draft is partly wrong. *Fix:* keep both until the new one clearly wins — usually month 2+.
-10. **Measuring by doc count.** *"30 markdown files!"* and the agent still drifts. *Fix:* measure by behavior — first-try suggestions matching conventions, corrections citing docs by name, faster onboarding.
+10. **Measuring by doc count.** The migration is done when the agent mostly follows your conventions without being told, not when every document exists.
 
 ---
 
@@ -233,7 +194,7 @@ The common migration mistakes:
 
 Same shape, different sizes.
 
-**Solo Python web app** (5 years old, just a `README` + tests). Day 1: agent drafts `CLAUDE.md`; you cut 40% as obvious → ~120 lines. Day 2–3: `ARCHITECTURE.md` (Flask routes → services → repos → DB). Day 4: skip `DOMAIN.md` (generic CRUD). Day 5: `ADR-001 — Flask, not FastAPI` (the agent kept suggesting FastAPI). Week 2: first feature (rate limiting) gets a spec. Month 3: first prod incident → first runbook entry. End of Q1: 1 `CLAUDE.md`, 1 `ARCHITECTURE.md`, 2 ADRs, 6 specs, 1 runbook — all earned.
+**Solo Python web app** (5 years old, just a `README` + tests; illustrative, like the other two). Day 1: agent drafts `CLAUDE.md`; you cut 40% as obvious → ~120 lines. Day 2–3: `ARCHITECTURE.md` (Flask routes → services → repos → DB). Day 4: skip `DOMAIN.md` (generic CRUD). Day 5: `ADR-001 — Flask, not FastAPI` (the agent kept suggesting FastAPI). Week 2: first feature (rate limiting) gets a spec. Month 3: first prod incident → first runbook entry.
 
 **.NET monorepo** (8 services, mid-sized team). A root `CLAUDE.md` for the shared rules (logging, errors, naming, DI) plus a small per-service `CLAUDE.md` each. Root `ARCHITECTURE.md` rewritten for the current state; the old one archived only after the new one stabilizes (month 2+). Confluence: link the authoritative pages, distill the degrading ones, leave the rest. ~3 weeks across all services in parallel. The trap: pressure to "unify everything" — resist; the root file holds only the genuinely shared rules.
 
@@ -241,29 +202,4 @@ Same shape, different sizes.
 
 ---
 
-## Timeline and signals
-
-**Rough timeline.** Week 1: foundation. Week 2: first spec, forward-only. Weeks 3–4: `CLAUDE.md` gets a few edits as you find gaps. Month 2: first reactive ADR. Month 3: maybe a first runbook entry. Month 6: mature — the agent matches conventions on the first try most of the time.
-
-**Going well:** `CLAUDE.md` edited often early, then settling; specs get a date-slug within ~2 days of starting work; ADRs at ~1/month; the agent's first-try success visibly rising; people citing docs by name in review (*"per `CLAUDE.md` § Logging"*).
-
-**Going badly:** `CLAUDE.md` untouched for 3 weeks (nobody reads it); specs written *after* the PR (that's documentation, not specification); ADRs piling up fast (fabricated, or the big-bang sprint); the agent still drifting; nobody references docs in review. If you see these, stop adding docs and audit what you have.
-
----
-
-## Golden rules
-
-1. **Foundation in a week, not a month.** `CLAUDE.md`, `ARCHITECTURE.md`, maybe `DOMAIN.md` and a first ADR — done by day 7.
-2. **The agent drafts, you judge.** It reads source faster than you type, but it hallucinates — review heavily.
-3. **Forward-only specs.** None for shipped features.
-4. **Reactive ADRs.** Each has a trigger; no big-bang sprint.
-5. **Operational docs follow reality.** First incident → first runbook entry. Not before.
-6. **Trim before adding.** Every doc must pass: who reads it, when, what goes stale.
-7. **One `CLAUDE.md` per repo.** Per-service files in a monorepo are fine; sharding one service's is not.
-8. **Don't archive on day 1.** Keep old docs until the new ones clearly win.
-9. **Honesty over completeness.** *"We're not sure when this was decided"* beats fabricated history.
-10. **Migration ends when the agent stops drifting** — not when every doc exists. Measure behavior, not doc count.
-
----
-
-*Companion to [`spec-driven-development-guide.md`](spec-driven-development-guide.md) (the steady-state method) and [`working-with-agents-guide.md`](working-with-agents-guide.md) (putting docs in front of the agent). Migration is the one-time trip from "no SDD" to "doing SDD"; after it, those guides take over.*
+*After the migration, [`flow-guide.md`](flow-guide.md) takes over.*

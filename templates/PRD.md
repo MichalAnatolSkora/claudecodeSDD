@@ -1,13 +1,8 @@
 # PRD: [Project / Product name]
 
-> Starting artifact. Captures *what* and *why* before any code exists.
-> **PRD is for humans — the agent never implements from it.** It reads this only to draft, review, or slice it into features; code comes from `SPEC.md`.
-> Freeze after this era's initial release ships (all but the Feature breakdown); archive to `docs/prd/YYYY-MM-<era-slug>.md`.
-> New direction → new PRD (per the era pattern), never edits to this one.
->
-> Lean PRD format below. For the one-pager and the PR-FAQ trick for big bets,
-> two complete worked examples, AI-assisted authoring, and the review process,
-> see [`guides/prd-guide.md`](../guides/prd-guide.md).
+> `docs/prd/YYYY-MM-slug.md`. What and why, for humans; code is built from specs, not from this.
+> Freezes when this release ships, except the Feature breakdown. New direction → new PRD.
+> `/sdd-prd` drafts it. Worked examples: [`prd-guide.md`](../guides/prd-guide.md).
 
 ## Problem
 
@@ -43,9 +38,8 @@
 
 ## Feature breakdown
 
-> Vertical slices, walking skeleton first — each becomes one `specs/YYYY-MM-slug/` trio when picked up (`/sdd-prd` drafts this).
-> The era's backlog: the one section that stays editable after the PRD freezes — re-order, add, drop as shipped slices teach you.
-> No status column: what's shipped is what's merged under `specs/`.
+> End-to-end slices, thinnest first; each becomes one spec. Stays editable as shipped slices teach you.
+> No status column: what's merged under `specs/` is what shipped.
 
 | # | Feature | Serves (PRD outcome) | Size | Depends on |
 |---|---------|----------------------|------|------------|

@@ -1,6 +1,6 @@
 # Writing a Good CLAUDE.md
 
-> The single highest-leverage file in an SDD repo. This guide is the practical how-to: what goes in, what stays out, how big it should get, and how to keep it useful when your repo has 30+ other markdown files competing for attention.
+> The one file the agent reads every session. What goes in, what stays out, and how to keep it from turning into a wall of text.
 
 ---
 
@@ -15,28 +15,14 @@
 7. [Anti-patterns](#anti-patterns)
 8. [Template and worked example](#template-and-worked-example)
 9. [Maintenance discipline](#maintenance-discipline)
-10. [Golden rules](#golden-rules)
 
 ---
 
 ## What CLAUDE.md is — and isn't
 
-`CLAUDE.md` is the file the agent loads automatically before doing anything in your repo. It is your *one guaranteed channel* to the agent. Everything else — `ARCHITECTURE.md`, `DOMAIN.md`, ADRs, specs — only gets read if `CLAUDE.md` (or your prompt) points at it.
+It does two jobs: it holds the **rules** the agent must follow, and it's the **map** to everything else. Both only cover what the agent would get wrong without them.
 
-That gives `CLAUDE.md` a peculiar dual role:
-
-- It is the **conventions file** — the rules the agent must follow.
-- It is the **discovery hub** — the map that tells the agent where to look for everything else.
-
-If those two roles conflict, the discovery role wins. The convention text in `CLAUDE.md` should be the irreducible minimum the agent needs *right now*; everything else lives in linked detail files.
-
-### What CLAUDE.md is NOT
-
-- **It's not a README.** README is for humans landing on the repo. CLAUDE.md is for the agent that's about to write code. The audiences and goals are different.
-- **It's not an architecture document.** Long structural prose belongs in `ARCHITECTURE.md`. CLAUDE.md may reference it; it should not duplicate it.
-- **It's not a doc index by itself.** Pointing at docs is fine; *being only* a list of docs misses the convention role.
-- **It's not a backup of the codebase.** *"`src/` is for source code, `tests/` is for tests"* contributes zero signal — the agent already knows that. CLAUDE.md is for *non-obvious* rules.
-- **It's not a wall of text.** A 2,000-line CLAUDE.md is loaded into every prompt and dilutes attention. The right size is the smallest one that captures what the agent would otherwise get wrong.
+It isn't a README (that's for people), an architecture document (that's `ARCHITECTURE.md`), or a description of what's obviously there. *"`src/` contains source code"* costs tokens every session and says nothing.
 
 ---
 
@@ -62,7 +48,14 @@ The tech the agent should treat as fixed. Versions matter — the agent's idioms
 > - FluentValidation for input validation
 > - NUnit + Testcontainers for integration tests
 
-### 3. Conventions (specific, with examples)
+### 3. Commands
+
+How to run, test and lint, exactly as typed. The agent needs these all day, and `/sdd-build` can't do its job without the test command. Include what has to be running first.
+
+> - Test: `dotnet test` (Docker must be running, for Testcontainers)
+> - One test: `dotnet test --filter "FullyQualifiedName~RateLimit"`
+
+### 4. Conventions (specific, with examples)
 
 The patterns the agent should follow. Each line should be specific enough that the agent can act on it without guessing.
 
@@ -71,9 +64,9 @@ The patterns the agent should follow. Each line should be specific enough that t
 > - SQL keywords UPPERCASE, identifiers `snake_case` (`app.order_log`, `id`, `created_at`).
 > - Logging: every method that touches the database calls `_logger.LogInformation` with the operation name and the order id (or batch id).
 
-### 4. Do NOT (anti-patterns by name)
+### 5. Do NOT (anti-patterns by name)
 
-The mistakes the agent would otherwise make. This section is what makes a CLAUDE.md actually save you time.
+The mistakes the agent would otherwise make. Start this list from mistakes it has actually made.
 
 > - Do NOT propose Entity Framework, DbContext, or LINQ-to-SQL (see ADR-007).
 > - Do NOT add `MediatR` or CQRS. Handlers are called directly from controllers.
@@ -81,7 +74,7 @@ The mistakes the agent would otherwise make. This section is what makes a CLAUDE
 > - Do NOT create new top-level folders without an ADR.
 > - Do NOT write code in the `_archived/` folder; it's reference-only.
 
-### 5. Active decisions (Accepted ADRs)
+### 6. Active decisions (Accepted ADRs)
 
 A one-line summary per active ADR. Update this when you add or supersede an ADR.
 
@@ -91,9 +84,9 @@ A one-line summary per active ADR. Update this when you add or supersede an ADR.
 
 Including this list serves two purposes: the agent gets the current decision set without reading every ADR file, and the next contributor sees what's settled vs unsettled. (For how to write the ADRs themselves — format, lifecycle, Supersedes pattern — see [`adr-guide.md`](adr-guide.md).)
 
-### 6. Documentation map (essential if you have > 10 docs)
+### 7. Documentation map (essential if you have > 10 docs)
 
-A table that tells the agent which doc to read for which type of task. This is the most underrated section.
+A table that tells the agent which doc to read for which type of task.
 
 > | Task | Read first |
 > |------|------------|
@@ -101,12 +94,10 @@ A table that tells the agent which doc to read for which type of task. This is t
 > | New API endpoint | `ARCHITECTURE.md` § API, `docs/adr/ADR-005-rest-conventions.md` |
 > | Background job | `ARCHITECTURE.md` § Scheduling, ADR-014 |
 > | Production incident | `docs/runbooks/` (find by symptom) |
-> | New external integration | `docs/integrations/_template.md`, `ARCHITECTURE.md` § Integrations |
+> | New external integration | `ARCHITECTURE.md` § Integrations |
 > | Deployment / rollback | `OPERATIONS.md` § Release |
 
-This converts CLAUDE.md from a passive instruction file into an active routing layer.
-
-### 7. What to skip
+### 8. What to skip
 
 Tell the agent what *not* to read. Especially valuable as the repo grows.
 
@@ -114,63 +105,13 @@ Tell the agent what *not* to read. Especially valuable as the repo grows.
 > - Do NOT treat shipped specs under `specs/` as current instructions — they're history; the code wins.
 > - Do NOT load `docs/postmortems/` for routine work — only relevant when an incident is being investigated.
 
-### 8. How to update this file (optional but underrated)
-
-A note for future you (and future contributors and the agent itself):
-
-> - Add a line to **Conventions** the third time you correct the agent on the same thing.
-> - Update **Active decisions** when an ADR is added or superseded.
-> - Trim any line older than 6 months that you can't justify in a sentence (use `git blame` to date lines).
-> - If this file passes ~300 lines, something is over-claimed — move details to a linked guide.
-
----
-
 ## Writing principles
 
-A few rules that distinguish a CLAUDE.md that works from one that quietly becomes decoration.
-
-### 1. Lead with what the agent would otherwise get wrong
-
-CLAUDE.md content is *deltas from the agent's defaults*. If you use Flask, lead with that — because the agent would otherwise reach for FastAPI given the way modern Python projects look. If you use Dapper, say it — the agent would otherwise write EF.
-
-If the agent would guess correctly without your line, the line is wasted.
-
-### 2. Be specific, not generic
-
-*"Use clean code"* contributes nothing. *"All public methods have XML doc comments; private methods don't unless they're non-obvious"* is actionable.
-
-A useful test: can you derive a code review checklist from your CLAUDE.md? If not, it's too generic.
-
-### 3. Reference files by path
-
-*"Follow the existing repository pattern"* sends the agent searching. *"Follow `src/Repositories/OrderRepository.cs`"* sends it directly to the example.
-
-File paths are the most token-efficient way to pin down what you mean.
-
-### 4. Cap the length
-
-100–300 lines is the sweet spot for most repos. As a rule of thumb, well before ~500 lines attention dilutes — the agent reads it but stops weighing each line equally. (A working heuristic, not a measured threshold — but the direction is reliable.)
-
-If a section grows past 30 lines, that's a signal to extract it into a linked detail doc.
-
-### 5. Update reactively, not preemptively
-
-Don't try to anticipate every rule. Add a line when:
-
-- You've corrected the agent on the same thing more than once ([the "third time" rule](#7-the-third-time-rule))
-- The agent makes a mistake worth preventing
-- A new ADR is accepted
-- An old line is wrong and you noticed
-
-Bulk rewrites tend to add more rot than they remove. Surgical updates compound.
-
-### 6. Distinguish stable from active
-
-Some content rarely changes (project overview, stack basics). Some changes regularly (ADR list, doc map as new docs land). Mixing them invites editing fatigue. Group the volatile content (Active decisions, Documentation map) so updating it is a quick scan, not a full re-read.
-
-### 7. The "third time" rule
-
-Three corrections on the same thing = a CLAUDE.md line. Fewer corrections = a one-time prompt. The threshold prevents bloat from one-off annoyances while still capturing real recurring issues. (It's a heuristic, not a count — nobody keeps a tally. When you notice you've corrected the same thing more than once, write the line.)
+1. **Write down what the agent gets wrong.** If it would guess right without the line, delete the line.
+2. **Be specific.** Names, versions, file paths. *"Follow `src/Repositories/OrderRepository.cs`"* beats *"use the repository pattern"*.
+3. **Keep it short.** Anthropic suggests [under 200 lines](https://code.claude.com/docs/en/memory). The longer it gets, the less any one line weighs.
+4. **Add lines when something happens:** you corrected the same thing again, an ADR was accepted, a line turned out wrong. Don't try to think of every rule in advance.
+5. **Adding a line? Look for one to delete.** Corrections only ever add. Nothing else pushes back.
 
 ---
 
@@ -216,123 +157,38 @@ The pattern across all of these: *specific names, version numbers, file paths, a
 
 ## Sizing by project scale
 
-CLAUDE.md does **not** grow proportionally with the codebase. It plateaus. The job of CLAUDE.md is to point at *other* docs, not to absorb them.
+It doesn't grow with the codebase. A tiny project needs 20–40 lines, most need 80–200. If yours is heading past that, the question is what to move out:
 
-| Project size | CLAUDE.md target | What it contains |
-|--------------|------------------|------------------|
-| Tiny (< 5 files of code) | Skip or 20–40 lines | Stack + 2–3 conventions. Maybe just live in README.md. |
-| Small (5–30 files) | 80–150 lines | Stack + conventions + DO NOT. No doc map yet (not enough docs to map). |
-| Mid-size (30–100 files) | 150–250 lines | All sections. Doc map essential. Active ADR list. |
-| Large (100–500 files) | 200–300 lines | All sections, denser. Active ADR list is the most-edited section. Consider sub-CLAUDE.md per service in a monorepo. |
-| Huge (500+ files, multi-team) | 200–300 lines at root + sub-CLAUDE.md per service | Root file is mostly an index. Per-service files carry the convention weight. |
-
-Observation: even huge projects rarely need a CLAUDE.md > 300 lines at the root. If yours is heading there, the question is *what should move out*, not *what else can I squeeze in*.
+- **Only matters in one part of the code?** A rule in `.claude/rules/` with a [path filter](https://code.claude.com/docs/en/memory), or a `CLAUDE.md` in that folder. Both load only when the agent works there.
+- **Explains a decision?** An ADR, with one line here.
+- **Describes structure?** `ARCHITECTURE.md`.
+- **Just your own preference?** `~/.claude/CLAUDE.md`, which applies to all your projects.
 
 ---
 
 ## The many-docs case
 
-This is where most CLAUDE.md files quietly stop being useful. A repo with 30+ markdown files needs `CLAUDE.md` to do more than carry conventions — it needs to **route attention**.
+With thirty documents in the repo, the agent finds the wrong one as easily as the right one. Four things help:
 
-### The failure mode
+**A map by task, not by file.** The agent thinks *"I need a new endpoint"*, so that's how the table should read: *new endpoint → `ARCHITECTURE.md` § API*.
 
-Without a documentation map, the agent:
+**What to skip.** Archived docs, merged specs, old research.
 
-- Discovers docs by grep on the user's prompt — sometimes finding the wrong file (search noise)
-- Loads files it doesn't need ("better safe than sorry")
-- Misses the *authoritative* doc when an old / archived one is more prominent in search results
-- Re-reads the same file across sessions because nothing tells it which is canonical
+**Who wins.** *"If a doc and the code disagree, the code wins, and tell me. If `CLAUDE.md` and an ADR disagree, the ADR wins."*
 
-### Patterns that scale
+**Only listed ADRs count.** The Active decisions section is the gate. Everything else in `docs/adr/` is history.
 
-**1. Document map as a first-class section.** Not a list of files; a *task → doc* mapping. The agent thinks *"I need to add a new endpoint"* and immediately knows to read `ARCHITECTURE.md § API`.
-
-**2. Explicit "what to skip" rules.** With many docs, false positives multiply. Tell the agent which folders are historical, which are exploratory, which are authoritative.
-
-**3. Convention precedence.** When two docs conflict, which wins? CLAUDE.md should state the rule:
-
-> `CLAUDE.md` and Accepted ADRs should agree — the Active decisions list is a mirror of the ADRs, not a rival authority. If they disagree, flag it and treat the ADR as authoritative until the list is fixed. `ARCHITECTURE.md` ranks below both.
-
-**4. Sub-`CLAUDE.md` per directory (monorepo only).** Claude Code (and other tools) honor CLAUDE.md files inside subdirectories when the agent is working in that subtree. Per-service files keep each domain manageable:
-
-```
-/
-├── CLAUDE.md                          # cross-service conventions
-├── services/
-│   ├── orders/
-│   │   ├── CLAUDE.md                  # orders-specific stack, patterns
-│   │   └── src/...
-│   ├── payments/
-│   │   ├── CLAUDE.md                  # payments-specific
-│   │   └── src/...
-```
-
-Each per-service CLAUDE.md inherits the root file's spirit but layers in its own conventions. This breaks up the attention problem (the agent loads only what's relevant to its current task) without losing global rules.
-
-**5. The "active list" pattern.** For ADRs in particular, the agent should never read every ADR — just the ones currently in force. CLAUDE.md's *Active decisions* section becomes the gate: only listed ADRs are authoritative; everything else in `docs/adr/` is historical context.
-
-**6. Index files inside subfolders.** `docs/runbooks/README.md` lists every runbook with a one-line description. CLAUDE.md points at the README; the agent reads the README first; only then does it open the specific entry.
-
-**7. Marking docs by lifecycle.** Add a `Status:` header to docs (`Status: Active`, `Status: Draft`, `Status: Archived`). CLAUDE.md instructs: *"Only read docs with `Status: Active`."* This solves the stale-content problem without manual pruning.
-
-**8. `@path` imports for small, stable files.** CLAUDE.md supports `@path/to/file` imports — the hub can pull a small, stable file (a short style guide, a command cheat sheet) in verbatim instead of duplicating it. Use sparingly: imports are loaded every session and count against the same attention budget as inline lines. For anything large or volatile, a doc-map pointer beats an import.
-
-### The token-economy angle
-
-The many-docs case is also the most expensive case. A doc map saves tokens directly:
-
-- Without it: the agent runs grep, loads 5 candidate files, picks one. Cost: on the order of 10k tokens.
-- With it: the agent reads the map, loads the named file. Cost: on the order of 1k tokens.
-
-(Illustrative orders of magnitude, not measurements — the exact numbers depend on file sizes.)
-
-For repos that get worked on daily, a good doc map pays for the time to write it many times over in a single week.
+`CLAUDE.md` can also pull in a file with `@path/to/file`. That saves copying, not tokens: the file loads every session.
 
 ---
 
 ## Anti-patterns
 
-What kills a CLAUDE.md.
-
-### 1. Wall of text
-
-A 2,000-line CLAUDE.md is worse than no CLAUDE.md. The agent loads it but can't weight any of it. Trim ruthlessly; aim for 100–300 lines.
-
-### 2. Generic best-practices
-
-*"Write clean code,"* *"follow SOLID principles,"* *"use meaningful names"* — zero signal. The agent already does these by default. CLAUDE.md is for *deviations* from default, not affirmations of it.
-
-### 3. Stale ADR list
-
-The Active decisions section refers to ADR-002, which was superseded a year ago. Now the agent reads CLAUDE.md, follows ADR-002, and the human re-corrects the same drift every session. *The list is the discipline*; if it's not maintained, the file is actively misleading.
-
-### 4. Stale stack info
-
-CLAUDE.md says ".NET 6" but the codebase is on ".NET 8." Every prompt now starts with the agent writing slightly-outdated idioms.
-
-### 5. Auto-generated content
-
-*"Project structure: src/ contains source code, tests/ contains tests…"* generated from `tree -L 3`. The agent already knows this. Zero signal added; tokens wasted.
-
-### 6. Hidden meta-rules
-
-Convention `X` is implicit in the codebase but never mentioned in CLAUDE.md. The agent violates it every session. Either it deserves a line in CLAUDE.md, or it's not a real convention.
-
-### 7. Conflicting authorities
-
-CLAUDE.md says use Dapper. An old how-to in `docs/` says use EF. Neither references the other. The agent reads both and picks one — sometimes wrong, sometimes inconsistently across the same session.
-
-### 8. Missing "Do NOT" section
-
-Only positive guidance. The agent falls into known traps because the negative space isn't mapped.
-
-### 9. Filing instead of summarizing
-
-*"See `docs/X.md` for everything about Y."* A pure pointer with no summary. The agent has to load `docs/X.md` to get even the gist. CLAUDE.md should give the essence in a sentence and *then* point.
-
-### 10. No update protocol
-
-The file exists. Nobody owns it. Two years later, it documents a system that doesn't exist anymore. Add a "How to update this file" section so the discipline is itself documented.
+1. **Generic advice.** *"Write clean code"*, *"follow SOLID"*. It changes nothing.
+2. **Generated and never cut.** Whatever `/init` or the agent drafts will be half obvious. Delete that half.
+3. **Stale lines.** A superseded ADR or an old version number here does more damage than anywhere else, because this file gets believed.
+4. **No Do NOT section.** The known traps are the best lines you have.
+5. **Pointers with nothing in them.** *"See `docs/X.md`"* makes the agent open the file just to find out whether it matters. Give the gist in one sentence, then the link.
 
 ---
 
@@ -347,9 +203,8 @@ Two ready files, so this guide doesn't repeat them:
 
 - **The behavioral layer addresses meta-mistakes** the LLM makes by default — assuming, hiding confusion, overcomplicating, drifting beyond scope. These rules apply regardless of stack or domain.
 - **The project layer addresses repo-specific mistakes** the agent would make from its priors (proposing EF when you use Dapper; reaching for MediatR; inventing file paths).
-- **Different cadences.** The behavioral layer is roughly stable forever; the project layer changes weekly. Maintenance reviews can focus on the project layer.
 - **Portable.** On a new project you keep the behavioral layer verbatim and rewrite only the project layer.
-- **There's a third home for truly personal rules.** Claude Code also reads a user-level `~/.claude/CLAUDE.md` across all your projects. If a behavioral rule is your personal preference rather than a team convention, it can live there instead — keeping the repo file purely about what the *project* needs.
+- **Short on lines?** If you work alone, move the behavioral layer to `~/.claude/CLAUDE.md`. It then applies to every project, and the repo file is only about this one.
 
 **About the attribution.** The behavioral layer isn't original to this repo: it's a literal copy of [community-shared coding rules](https://github.com/multica-ai/andrej-karpathy-skills/blob/main/CLAUDE.md) (in turn inspired by Andrej Karpathy's style of LLM-coding discipline), and the template carries an attribution block. Keep it. If you adapt sections 1–4, mark what's verbatim, what's adapted, and what you wrote yourself — silently rewriting and dropping the attribution is the one thing not to do. And adopt before you adapt: the upstream wording is tighter than most teams' first draft.
 
@@ -357,47 +212,17 @@ Two ready files, so this guide doesn't repeat them:
 
 ## Maintenance discipline
 
-A CLAUDE.md rots faster than any other doc in the repo, because it's the one the agent leans on most heavily. Stale content here causes the most drift.
+- **ADR accepted or superseded:** update Active decisions in the same PR.
+- **Stack upgraded, folder moved, command changed:** same PR.
+- **The agent repeats a mistake:** add a line.
+- **The file feels long:** read it top to bottom once and delete what you can't justify.
 
-### When to update
-
-- **After an ADR is Accepted** — update Active decisions same day.
-- **After an ADR is Superseded** — update Active decisions same day; remove the old ADR, add the new one.
-- **After the agent makes the same mistake 3 times** — add a Conventions or Do NOT line.
-- **After a stack upgrade** — update version numbers.
-- **After a new detail guide is added to the repo** — add a row to the doc map.
-- **Quarterly** — read the whole file. Trim anything you can't justify; verify every file path still exists.
-
-### Ownership
-
-CLAUDE.md without an owner is dead by month 6. Pick a maintainer (usually the engineer who set up the SDD workflow). Their job: review pull requests that change CLAUDE.md, run the quarterly trim, prompt the team when an ADR change should land in the Active list.
-
-### The "agent-suggested" loop
-
-A surprisingly good source of CLAUDE.md content is the agent itself. At the end of a session, ask. **Prompt:**
+A good source of lines is the agent. At the end of a session, **prompt:**
 
 ```text
-Based on our work today, are there any conventions you noticed me correcting
-you on that should be added to CLAUDE.md? List them — don't edit the file.
+What did I correct you on today that should be in CLAUDE.md? List it, don't edit.
 ```
 
-The agent often surfaces real candidates you forgot. You filter; you commit.
-
 ---
 
-## Golden rules
-
-1. **CLAUDE.md is for what the agent would otherwise get wrong** — not generic best practices, not the project's history.
-2. **Specific beats generic, always.** Reference files by path; name patterns; cite ADRs by number.
-3. **Cap at ~300 lines.** Above that, attention dilutes. The cure is trimming, not adding.
-4. **Active decisions must be current.** A stale ADR list is the single most damaging form of rot.
-5. **The doc map matters more the more docs you have.** It's the difference between a repo where the agent finds the right file and one where it grep-gambles.
-6. **Mark what to skip.** Negative space (archived docs, shipped specs, drafts) is as important as positive guidance.
-7. **Update reactively, not preemptively.** Third-time rule. Surgical edits compound; bulk rewrites add rot.
-8. **One owner.** A file with no maintainer is dead by month 6.
-9. **The agent can help maintain it.** Ask, in a session, what conventions kept coming up. Filter and commit.
-10. **CLAUDE.md is the hub, not the warehouse.** When in doubt, summarize in CLAUDE.md and link to the detail file rather than duplicating it.
-
----
-
-*This guide complements [`spec-driven-development-guide.md`](spec-driven-development-guide.md) (the methodology that produces the rest of the docs CLAUDE.md points at) and [`working-with-agents-guide.md`](working-with-agents-guide.md) (how the agent reads CLAUDE.md and what makes a file load well). The CLAUDE.md at the root of this repo is itself a worked example.*
+*Related: [`working-with-agents-guide.md`](working-with-agents-guide.md) (how the agent finds files), [`adr-guide.md`](adr-guide.md).*

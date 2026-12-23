@@ -1,190 +1,101 @@
 # Spec-Driven Development with AI Coding Agents
 
-> **Built for teams of 1–10.** A small team wielding AI coding agents can now ship what used to take hundreds of engineers — but raw speed isn't the moat. The moat is keeping the agents aligned with your intent as the codebase grows. This repo gives you that discipline **and the commands that run it.**
+Write down what you want before the agent writes code. Then have it build exactly that, test first.
 
-Most SDD writeups hand you a *method*. This repo's strong point is the method **plus a runnable pipeline of four slash commands** — and, more importantly, **the discipline for operating them** so they fit real work instead of hardening into a waterfall.
+This repo has five slash commands for Claude Code that run that loop, a set of templates, and guides for when you want the reasoning. It's built for teams of 1–10: plain markdown files in your repo, nothing to install beyond the commands, nothing that locks you in.
 
----
+## Start using it
 
-## The strong point: commands that *run* SDD — and how to operate them
-
-**The pipeline — four `/sdd-*` slash commands, idea to merge** (plus `/sdd-architecture`, run once per project). Each **stops for your judgment**: drafts are shown before saving, audits are read-only, open questions are surfaced rather than invented. The agent types; you stay the decision-maker.
-
-| Command | Does |
-|---------|------|
-| `/sdd-prd` | drafts a lean PRD (from an idea, or from a working PoC), then slices it into features |
-| `/sdd-spec` | writes the next piece of a feature's trio, in order — spec, then plan, then tasks |
-| `/sdd-check` | read-only audit of whatever exists — the gate before code |
-| `/sdd-build` | works the tasks red→green, commits each, then breaks the code on purpose |
-
-```
-    idea
-     │
-     ▼
-    /sdd-prd · /sdd-check                  ← the PRD
-     │
-     ▼
- ┌─ /sdd-prd                               ← slice into features
- │   │
- │   ▼
- │  /sdd-spec · /sdd-check                 ← the trio
- │   │
- │   ▼
- │  /sdd-build
- │   │
- │   ▼
- │  merge & freeze
- │   │
- └───┘ loop: a shipped slice re-ranks the next slice
-```
-
-The skill isn't running them all in a row — it's **operating** them. Three rules:
-
-1. **Enter where your change starts; skip the rest.** You rarely run the whole pipeline. A one-line fix is a short spec and `/sdd-build`. A known feature starts at `/sdd-spec`. A new product starts at `/sdd-prd` — given a seed idea, or, if you've already built a working PoC (how most new products actually start), the path to it, which backfills the PRD without faking specs. → [entry table](guides/flow-guide.md#at-a-glance)
-
-2. **Compress to fit the change.** A one-liner → just a PR. A bug → a short `SPEC.md`. A small feature → a one-file trio (spec/plan/tasks in one file). A real feature → the full three-file trio. Match the ceremony to the size; when in doubt, write the shorter one.
-
-3. **Loop, don't waterfall.** The order — spec → plan → tasks → code — is the discipline *within* a slice; *between* slices you loop. No extra commands, no modes, no status fields (git is the status: a spec on a branch is editable, merged it's frozen) — three rules:
-   - **can't write the acceptance criteria yet?** Spike first on a throwaway branch, then write the spec from what it taught;
-   - **the code shows an AC was wrong?** Fix the spec before merge — a dated line in the trio's Notes says why — and re-run `/sdd-check`;
-   - **a shipped slice changed the backlog?** Re-run `/sdd-prd` to re-slice the PRD's Feature breakdown.
-
-   → [When work loops — three rules](guides/flow-guide.md#when-work-loops--three-rules)
-
-That third rule is the part most SDD tooling misses: a command pipeline that reads as a one-way waterfall and breaks the moment real work loops back. Here the loop is first-class — but the order discipline inside each slice stays intact.
-
----
-
-## Get the commands
-
-Run *from inside your repo*. Pick based on whether you also want a starter `CLAUDE.md`.
-
-**Just the commands** (fastest, needs `npx`):
+**1. Install the commands.** From your repo's root:
 
 ```bash
-npx degit MichalAnatolSkora/claudecodeSDD/templates/.claude .claude
+npx degit MichalAnatolSkora/claudecodeSDD/templates/.claude/commands .claude/commands --force
 ```
 
-That drops the five `/sdd-*` commands into `.claude/commands/`, plus a one-screen cheat sheet of them ([`templates/.claude/README.md`](templates/.claude/README.md)) — ready to use.
+It only adds or updates the `sdd-*` files; your other commands stay. Run it again to update. (Installed before November 2026? Delete the old numbered files, `.claude/commands/sdd-1-*.md` to `sdd-7-*.md`.)
 
-**Commands + a starter `CLAUDE.md`** (plain git — degit can't grab the single `CLAUDE.md` file):
+**2. Give the agent a `CLAUDE.md`,** if you don't have one:
 
 ```bash
-git clone --depth 1 https://github.com/MichalAnatolSkora/claudecodeSDD /tmp/sdd && cp -r /tmp/sdd/templates/.claude /tmp/sdd/templates/CLAUDE.md . && rm -rf /tmp/sdd
+[ -e CLAUDE.md ] || curl -fsSL https://raw.githubusercontent.com/MichalAnatolSkora/claudecodeSDD/main/templates/CLAUDE.md -o CLAUDE.md
 ```
 
-That drops `.claude/` (the commands) **and** a bracketed `CLAUDE.md` at your repo root — then fill in the brackets (see [Writing a Good CLAUDE.md](guides/claude-md-guide.md)).
+Then paste this into Claude Code:
 
-**Update an existing repo** — already have the commands and want the latest versions? Run *from your repo root*. This clears out the old SDD commands and pulls fresh copies, leaving your own custom commands (and `CLAUDE.md`) untouched:
-
-```bash
-rm -f .claude/commands/sdd-*.md && npx degit MichalAnatolSkora/claudecodeSDD/templates/.claude/commands .claude/commands --force
+```text
+Fill in the bracketed sections of CLAUDE.md from this repo. Leave everything above
+"Project-specific conventions" as it is. Run the build and test commands before
+writing them down. Under Conventions and Do NOT, keep only what you'd otherwise get
+wrong. Delete sections that don't apply. Mark guesses [VERIFY] and show me the result
+before saving.
 ```
 
-The `rm` drops the stale `sdd-*` files (so anything renamed or removed upstream doesn't linger); `--force` lets degit write into the non-empty `.claude/commands/`. Only the `sdd-*` commands are touched — refresh your `CLAUDE.md` by hand if you want upstream wording there.
+Already have a `CLAUDE.md`? Keep it. Check that it says how to run the tests; the build depends on that. No tests in the project yet? `/sdd-build` will propose a setup first.
 
-No `npx`? The plain-git equivalent:
+Commit `CLAUDE.md` and `.claude/commands/`.
 
-```bash
-git clone --depth 1 https://github.com/MichalAnatolSkora/claudecodeSDD /tmp/sdd && rm -f .claude/commands/sdd-*.md && cp -r /tmp/sdd/templates/.claude/commands/. .claude/commands/ && rm -rf /tmp/sdd
+**3. Pick a real change, something you'd do this week anyway,** and run:
+
+```text
+/sdd-spec <the change, in a sentence or two>
+/sdd-build
 ```
 
----
+`/sdd-spec` shows you the spec and waits. **Read the acceptance criteria properly: they decide what gets built and tested, and nobody else checks them.** Then it writes the plan and tasks and waits again. `/sdd-build` does the rest on a feature branch, one commit at a time. It never pushes.
 
-## Start here
+**4. Finish as you normally would:** read the diff against the acceptance criteria, push, open a PR, merge. From then on the spec is history; the next change gets a new one.
 
-**New? The one-page [SDD in 5 files](guides/sdd-in-5-files.md) is the front door** — the whole method, the five files you start with, and the per-change loop. Most readers never need more.
+**5. After the change,** if you had to correct the agent on something it will get wrong again, add one line to `CLAUDE.md`.
 
-Then, in order:
+That's the whole method. Do it for three changes before reading any guide below.
 
-1. **[The whole flow, end to end](guides/flow-guide.md)** — the command pipeline as a runnable sequence: every `/sdd-*` command, what it produces, the entry table, the three rules for when work loops, and a one-screen cheat sheet. **This is the "how to operate the commands" guide.**
-2. **★ [The Feature Trio: spec → plan → tasks](guides/spec-plan-tasks-guide.md)** — the core loop and the one guide to read deeply. Three short markdown files written in order drive every change; the commands above are just this loop, automated. The order holds within a slice; across slices you iterate.
-3. **[Spec-Driven Development Guide](guides/spec-driven-development-guide.md)** — the full map: the stable layer (`CLAUDE.md`, `ARCHITECTURE.md`, `DOMAIN.md`), PRDs, ADRs, the three-layer documentation model, and the workflow that ties them together.
+## The commands
 
-The guides assume a mid-sized project context (.NET, Quartz, SFTP integrations, Dapper, MS SQL Server) but the patterns transfer to any stack.
+| Command | When | What it does |
+|---------|------|--------------|
+| `/sdd-spec` | every change | writes the spec, then the plan and tasks, stopping for your OK after each |
+| `/sdd-build` | every change | checks the spec, then failing test → code → commit per task; finally breaks the code to prove the tests notice |
+| `/sdd-check` | sometimes | read-only second opinion on a spec or PRD, best from a fresh session |
+| `/sdd-prd` | rarely | drafts a PRD from an idea or a working PoC, then slices it into features |
+| `/sdd-architecture` | once | a short `ARCHITECTURE.md` plus an ADR per big decision |
+
+**How much to write:**
+
+| Change | Write |
+|--------|-------|
+| One-liner, config tweak | nothing, just the PR |
+| Bug fix | a short spec: goal, out of scope, acceptance criteria |
+| Refactor | one file or a folder, by size; the criteria say what must not change |
+| Small feature | one file: spec, plan, tasks |
+| Bigger feature | a folder with three files |
+| New product or direction | a PRD first, then slices |
+
+Not using Claude Code? The command files are plain prompts; paste them into any agent, with your input in place of `$ARGUMENTS`. Keep `sdd-check.md` in the repo, because two of the others read it.
 
 ## Guides
 
-- **[SDD in 5 files](guides/sdd-in-5-files.md)** — the whole method on one page: the five files you start with, the per-change loop, and when to add more. The front door — start here, and descend into the rest only when a real need fires.
-- **[The whole flow, end to end](guides/flow-guide.md)** — the complete loop as a runnable command sequence: every command and what it produces, from idea → PRD → slice → trio → implement+test → ADR → merge, the entry table, the three rules for when work loops, and a one-screen cheat sheet. Enter where your change starts; skip the rest.
-- **★ [The Feature Trio: spec → plan → tasks](guides/spec-plan-tasks-guide.md)** — **the core loop of the whole method, and the one guide to read first.** Three short markdown files written in order (`SPEC.md` → `PLAN.md` → `TASKS.md`) drive every change. Inside: three worked examples (a feature as the full three-file trio, a small feature as a one-file trio, and a discovery feature whose first spec was wrong), what sections each file needs, the two commands behind every authoring step (`/sdd-spec` writes each piece in order, `/sdd-check` audits it), iteration loops (sharpening a draft, spike-first when the acceptance criteria can't be written yet, fixing a wrong AC before merge), cross-artifact consistency checks, and the slash commands worth turning into shortcuts. Deliberately simple — no toolkit required.
-- **[Spec-Driven Development Guide](guides/spec-driven-development-guide.md)** — the map: one short section per piece (PRD, the trio, ADRs, the three-layer model, runbooks, teams) pointing at the guide that covers it, plus the reactive-files trigger table and the spec status lifecycle.
-- **[Runbook / Operations Documentation Guide](guides/runbook-operations-guide.md)** — companion guide for the operational layer: what to do when things break, how to write entries that pass the 3 a.m. test, and how the agent reads runbooks when generating diagnostic scripts.
-- **[Working with AI Coding Agents](guides/working-with-agents-guide.md)** — how the agent actually reads your repo, when it loads a file (and why it sometimes doesn't), how many docs is too many before things break down, token economy, and the practical prompting patterns for specs, ADRs, and refactors (runbook prompts live in the runbook guide).
-- **[Testing in SDD](guides/testing-guide.md)** — how testing fits the trio and how the AI agent writes tests you can trust: acceptance criteria as the test contract, the `TESTING.md` conventions file, TDD red→green with an agent, getting good tests out of it (and the break-the-code check so you don't trust green), and pragmatic coverage at 1–10.
-- **[Writing a Good CLAUDE.md](guides/claude-md-guide.md)** — the deep-dive on the single most important file in an SDD repo: what goes in (and what doesn't), good-vs-bad example lines, how to size it by project scale, and what changes when your repo has 30+ docs competing for the agent's attention.
-- **[Writing Good ADRs](guides/adr-guide.md)** — the full how-to for Architecture Decision Records: Nygard format section-by-section, alternative formats (MADR, the compact variant), four worked examples (Accepted, Superseded pair, Proposed, Deprecated), the Supersedes pattern in depth, numbering, cross-referencing, anti-patterns, tooling, maintenance.
-- **[Writing a Good PRD (Per Era, For Humans)](guides/prd-guide.md)** — the practice companion to main SDD's "The PRD Layer": format alternatives (PR-FAQ, lean PRD, one-pager, full), anatomy section-by-section, two complete worked PRDs (original launch + era-2 expansion), era-boundary heuristics, the AI-authoring commands (idea → PRD, PoC → PRD, review, slicing), success-metrics deep-dive, a lightweight review (you + one reviewer), slicing into features, PRD-specific anti-patterns.
-- **[Quality Gates: Enforcing and Evaluating SDD](guides/quality-gates-guide.md)** — the "how do I make SDD stick?" guide, kept light: for most 1–10 teams it's good docs + one human on the PR, plus one gate when a real pain shows up. Three kinds of checks (mechanical / LLM evaluator / human), what to mechanize vs leave human, ready pre-commit scripts, and the one place for Claude Code hooks (mechanics + a ready SDD `settings.json`) — and where automation backfires.
-- **[SDD in Teams (1–10 People)](guides/sdd-in-teams-guide.md)** — what changes when SDD goes from solo to a small team, kept deliberately light: who owns what (one name per artifact), lightweight PR-based review, the spec lifecycle, ADRs as a shared decision log, the solo case, onboarding, the failure modes that actually hit small teams, and what to add only once you outgrow ~10.
-- **[Migrating a Legacy Repo to SDD](guides/legacy-to-sdd-migration-guide.md)** — the one-time process of retrofitting SDD onto an existing codebase: 30-minute audit, week-1 foundation, forward-only specs, reactive ADRs, reusable agent prompts, anti-patterns (the big-bang sprint, fabricated-history ADRs), and worked examples (Python web app, .NET monorepo, C# legacy, OSS project).
-- **[Who uses SDD (and what they call it)](guides/who-uses-sdd.md)** — plain "who uses what" tables: AI-coding tools (GitHub spec-kit, Claude Code + `CLAUDE.md`, Cursor `.cursorrules`, Aider/Continue/Cline) and the pre-AI crowd (Amazon PR-FAQ, Google design docs, Stripe RFCs, Basecamp Shape Up), plus the older ideas SDD borrows from. Useful when someone calls SDD a fad.
+Read when you need them, not before.
 
-## Repository layout
+| Guide | Read it when |
+|-------|--------------|
+| [SDD in 5 files](guides/sdd-in-5-files.md) | you want the method on one page |
+| [Spec → plan → tasks](guides/spec-plan-tasks-guide.md) ★ | you want to write better specs; the core guide, with three worked examples |
+| [The whole flow](guides/flow-guide.md) | you're starting a product, or aren't sure which step comes next |
+| [Overview](guides/spec-driven-development-guide.md) | you want the map: when SDD pays off, which file to add when |
+| [Testing](guides/testing-guide.md) | the agent's tests pass and you don't trust them |
+| [Writing CLAUDE.md](guides/claude-md-guide.md) | the agent keeps ignoring your conventions |
+| [Working with agents](guides/working-with-agents-guide.md) | the agent drifts, stalls, or burns through tokens |
+| [ADRs](guides/adr-guide.md) | you made a decision that's hard to reverse |
+| [PRDs](guides/prd-guide.md) | more than one person has to agree on what to build |
+| [Existing codebases](guides/legacy-to-sdd-migration-guide.md) | the repo is old and has no docs |
+| [Teams](guides/sdd-in-teams-guide.md) | a second person joins |
+| [Quality gates](guides/quality-gates-guide.md) | you want a hook to enforce something |
+| [Runbooks](guides/runbook-operations-guide.md) | something broke in production |
+| [Who uses SDD](guides/who-uses-sdd.md) | someone asks whether this is a fad |
 
-```
-.
-├── README.md                          # you are here
-├── guides/                            # long-form methodology guides (the "why" behind the commands)
-│   ├── sdd-in-5-files.md              # the whole method on one page — the front door
-│   ├── flow-guide.md                  # the command pipeline + how to operate it (incl. when work loops)
-│   ├── spec-plan-tasks-guide.md       # ★ the core loop — worked trios + the command per step (read first)
-│   ├── spec-driven-development-guide.md   # the full map
-│   ├── runbook-operations-guide.md
-│   ├── working-with-agents-guide.md
-│   ├── testing-guide.md              # testing in SDD: agent-written tests, TESTING.md, what to test
-│   ├── claude-md-guide.md             # how to write a good CLAUDE.md (incl. many-docs repos)
-│   ├── adr-guide.md                   # full ADR how-to: format, lifecycle, examples, anti-patterns
-│   ├── prd-guide.md                   # PRD how-to: formats, era pattern, worked examples, AI prompts
-│   ├── quality-gates-guide.md         # making SDD stick: lightweight gates, pre-commit + Claude Code hooks
-│   ├── sdd-in-teams-guide.md          # SDD for 1–10 people: ownership, review, onboarding (light)
-│   ├── legacy-to-sdd-migration-guide.md   # retrofitting SDD onto an existing repo
-│   └── who-uses-sdd.md                # who uses SDD and what they call it (plain who-uses-what)
-├── templates/                         # copy-pasteable starting points
-│   ├── .claude/commands/             # the /sdd-* slash-command pipeline (copy into your project)
-│   ├── CLAUDE.md                      # agent instruction hub (behavioral + project layer)
-│   ├── ARCHITECTURE.md                # stable architecture layer: components, boundaries, data flow
-│   ├── PRD.md
-│   ├── spec.md
-│   ├── plan.md
-│   ├── tasks.md                       # execution checklist with verification per step
-│   ├── TESTING.md                     # test conventions the agent reads (framework, mocking, "done")
-│   ├── ADR.md
-│   ├── runbook.md
-│   └── postmortem.md                  # blameless incident analysis (timeline, root cause, lessons, actions)
-└── examples/                          # worked end-to-end SDD doc sets (illustrative, docs-only)
-    └── order-export/                  # one fictional app: PRD → trio → ADR, all cross-linked
-```
+## Templates and example
 
-## Templates
+- [`templates/`](templates/) — the files by themselves, for writing by hand: [CLAUDE](templates/CLAUDE.md), [spec](templates/spec.md), [plan](templates/plan.md), [tasks](templates/tasks.md), [PRD](templates/PRD.md), [ADR](templates/ADR.md), [ARCHITECTURE](templates/ARCHITECTURE.md), [TESTING](templates/TESTING.md), [runbook](templates/runbook.md), [postmortem](templates/postmortem.md).
+- [`examples/order-export/`](examples/order-export/) — a full set of documents for one fictional app, linked from PRD to spec to ADR. Docs only, no code.
 
-The artifacts the commands produce and the agent reads. Copy into your project and fill in the brackets:
-
-- **[.claude/ command pipeline](templates/.claude/)** — the Claude Code slash commands (`/sdd-prd`, `/sdd-spec`, `/sdd-check`, `/sdd-build`, plus the once-per-project `/sdd-architecture`) that take a change from idea through the trio into implementation. This is the operating layer; see [Get the commands](#get-the-commands) above to install.
-- **[CLAUDE.md](templates/CLAUDE.md)** — agent instruction hub with two layers: literal-copied behavioral guidelines (from [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills/blob/main/CLAUDE.md), kept verbatim with attribution) + bracketed project-specific sections you fill in
-- **[ARCHITECTURE.md](templates/ARCHITECTURE.md)** — the stable architecture layer: components, boundaries, and the main data flow the agent reads before touching a feature (the *why* lives in ADRs)
-- **[PRD.md](templates/PRD.md)** — product requirements document (problem, users, success criteria, constraints, and the Feature breakdown of slices) — the *starting* artifact, freezes after v1 except the Feature breakdown
-- **[spec.md](templates/spec.md)** — feature specification (goal, scope, acceptance criteria, open questions)
-- **[plan.md](templates/plan.md)** — implementation plan (decisions, file structure, constraints)
-- **[tasks.md](templates/tasks.md)** — execution checklist with one verification per step
-- **[TESTING.md](templates/TESTING.md)** — the test conventions the agent reads before writing tests (framework, where tests live, mocking rules, what "done" means)
-- **[ADR.md](templates/ADR.md)** — architecture decision record (context, decision, consequences, alternatives)
-- **[runbook.md](templates/runbook.md)** — operational runbook entry (symptoms, diagnosis, recovery, verification)
-- **[postmortem.md](templates/postmortem.md)** — blameless incident analysis (summary, timeline, root cause, lessons, action items)
-## Examples
-
-- **[examples/order-export/](examples/order-export/)** — a complete, illustrative SDD paper trail for one fictional app (a B2B order-export platform): a PRD, the stable layer (`CLAUDE.md`, `ARCHITECTURE.md`, `DOMAIN.md`, `TESTING.md`), features taken through the trio in both shapes (one-file and three-file), a **discovery** feature whose first spec was wrong (fixed mid-flight), and the ADR the work produced — all cross-linked so you can follow the "golden thread" end to end. Docs only; no runnable code. Start at its [README](examples/order-export/README.md).
-
-## Who this is for
-
-**Built for teams of 1–10** — from a solo builder to a ten-person company. Engineers and teams using AI coding agents on real projects (not toy examples) who want:
-
-- Generated code that matches their conventions instead of drifting
-- A command pipeline they drive — enter where the change starts, compress to fit, loop instead of waterfall
-- A repository structure that scales beyond the first few features
-- Documentation that the agent actually uses, not documentation that exists for its own sake
-- Operational discipline so the system stays running, not just builds green
-
-## Status
-
-These guides and commands are opinionated distillations of patterns from real-world projects. Adapt to your stack, team size, and risk tolerance — the discipline matters more than the exact filenames.
+The guides use .NET examples; nothing in the method depends on it.

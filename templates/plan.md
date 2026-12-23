@@ -1,27 +1,22 @@
 # Plan: [Feature name]
 
-> Copy this file next to `SPEC.md`. The plan answers *how*; the spec answers *what*; `TASKS.md` answers *in what order*.
-> No status line — git is the status. Optional past ~5 people: an `Owner:` line — below that, `git blame` covers it.
+> The *how*, next to the spec. `/sdd-spec` writes this for you.
 
 ## Technical decisions
 
-- Stack: [e.g. .NET 8, Dapper, MS SQL Server]
-- Pattern: [e.g. repository + handler, no MediatR]
-- Logging: [e.g. Serilog with `IBaseHandler<TSelf>` contract]
+- [Decision for this change, with the ADR that applies — e.g. "Counter in memory, single instance (spec, open question 1)"]
+- [Don't repeat the project's stack here; that's in CLAUDE.md]
+
+## Data model (only if stored data changes)
+
+- [Tables / columns added or changed, and the migration]
 
 ## File structure
 
 ```
-src/
-  Domain/
-    ...
-  Infrastructure/
-    Repositories/XRepository.cs
-  Application/
-    Handlers/XHandler.cs
-tests/
-  Integration/
-    XHandlerTests.cs
+src/.../XRepository        # modified — new query
+src/.../XHandler           # new
+tests/.../XHandlerTests    # new — covers AC1–AC3
 ```
 
 ## Constraints

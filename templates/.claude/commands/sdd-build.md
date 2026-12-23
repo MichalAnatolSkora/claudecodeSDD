@@ -1,42 +1,52 @@
 ---
-description: Build a trio — work tasks.md red→green, commit each task, then the break-the-code check
-argument-hint: [path to the spec folder or one-file trio] (optional)
+description: Build a confirmed spec — test first, one commit per task, then break the code to prove the tests
+argument-hint: [path to the spec folder or file] (optional)
 ---
 
-# Build the trio
+# Build
 
-Build the feature by working `tasks.md` one task at a time. Target: `$ARGUMENTS`
-If no path is given, use the most recently modified spec under `specs/` — a folder **or** a one-file trio (`specs/<slug>.md`) — and tell me which one.
+Target: `$ARGUMENTS`. If empty, use the most recently modified spec under `specs/` and tell me which one.
 
-## Before you start
+## Before the first task
 
-Read `spec.md`, `plan.md`, `tasks.md` in that folder (for a one-file trio: its Spec / Plan / Tasks sections), plus `TESTING.md` and `CLAUDE.md` if present. If the trio clearly hasn't passed `/sdd-check` (an unresolved open question, an acceptance criterion with no task), stop and say so — don't build on a broken trio.
+1. Read the spec (plus plan and tasks, if it has them), `CLAUDE.md`, and `TESTING.md` if present.
+2. Run the checks in `.claude/commands/sdd-check.md` that apply to what exists. Anything failing — an open question, a criterion with no task, a contradicted ADR — → stop and tell me. Don't build on it.
+3. On the default branch? Create `feature/<slug>`, without the date. Spec not committed yet? Commit it first, together with any ADR and `CLAUDE.md` line that came out of it. Leave unrelated uncommitted changes alone; if they touch files you need, ask.
+4. Run the test suite once. Red for any reason other than an unfinished task you're resuming → stop and tell me. No test setup at all → propose the smallest one that fits the stack; once I agree, commit it first and put the command in `CLAUDE.md`.
 
-## The loop — one task at a time, in order
+**Resuming?** Start at the first unticked task; skim Notes and `git log` for where things stand. Uncommitted work on that task? Look at it, then finish it or start the task over; tell me which.
 
-1. **Red** — write the failing test first, from the acceptance criterion the task maps to. Run it; confirm it fails for the right reason.
-2. **Green** — write the *minimum* code to pass; nothing speculative (per `CLAUDE.md` § Simplicity First, if your `CLAUDE.md` carries the behavioral layer).
-3. **Verify** — run the task's ` → verify:` step; it must pass.
-4. **Commit** — one commit per green task. A cheap rollback point.
+**No task list** (a bug-fix spec)? Each acceptance criterion is one task, in order, ticked and committed as it passes. For a bug, the first failing test reproduces it.
 
-Do one task per cycle. Don't batch tasks or skip ahead.
+## Each task, in order
 
-## If you can't implement a task
+1. **Red** — write the failing test from the acceptance criterion. Run it; it must fail because the behaviour is missing, not because of a typo. If it passes straight away because an earlier task already covered it, keep the test and move on; the check at the end will prove it.
+2. **Green** — the minimum code that passes. Nothing speculative.
+3. **Verify** — run the task's `→ verify:` step, or the whole suite if it has none.
+4. **Tick and commit** — mark the task `[x]` and commit it together with the code. In a trio, acceptance criteria get ticked only at the very end.
 
-Stop — that's a **spec gap, not a cue to improvise.** Name what's missing (an unresolved open question, an underspecified AC, a file not in the plan) and pick one: shrink the task, feed the missing context, or send it back to `/sdd-spec`. Don't vibe-code past it.
+Scaffolding and refactoring tasks with nothing new to assert skip Red; they still get verified and committed.
 
-If an acceptance criterion turns out **wrong** (not missing): the spec isn't merged yet, so it isn't frozen — fix it in place, add a dated line to the trio's Notes saying why, update the plan and tasks to match, re-run `/sdd-check`, then continue.
+## When something doesn't fit
 
-## After the last task — break the code (don't trust green)
+- **Can't build it as written** (missing information, a file the plan doesn't list) → stop and name the gap. Don't improvise around it.
+- **An acceptance criterion turns out wrong** → stop and show me. If I agree, fix the spec in place, add a dated line to Notes saying why, adjust plan and tasks, carry on. The spec is only frozen once merged.
+- **The change would also alter behaviour the spec doesn't mention** → stop and ask, unless it's trivial; then it's a dated line in Notes.
+- **Anything else surprising** → a dated line in Notes.
 
-1. **Confirm each acceptance criterion is actually asserted** — not just that *some* test goes green. Walk the spec's AC list: each one must map to a test whose assertion would fail if that AC were violated. An AC with no asserting test is uncovered even when the suite is green.
-2. For each new test, break the implementation on purpose (flip a condition, return a wrong value) and confirm the test goes **red**.
-3. Report any test that stayed green — that's false confidence; fix the assertion, not the code.
-4. Restore the implementation; confirm the suite is green again.
-5. If building this taught you something about the next slice — a new one, a now-unnecessary one, a re-ordering — say so; `/sdd-prd` re-slices the PRD's Feature breakdown before the next trio.
+## After the last task — don't trust green
 
-## Constraints
+1. For each acceptance criterion, name the test that asserts it (add it to the Verification row, if there is one). No such test → write it.
+2. Break the implementation on purpose, once for each thing a criterion promises (flip a condition, return a wrong value). The test must go **red**. One that stays green proves nothing: fix the test.
+3. Restore the code. Run the full suite; confirm it's green and that none of your breakage is left, including new files (`git status`).
+4. Tick any acceptance criteria still open and commit.
 
-- Touch only files in `plan.md` § File structure. An unexpected new file → stop; it may be a plan gap.
-- Never mark a task done without running its verification.
-- End with a short summary: tasks done, commits made, any test that survived break-the-code.
+## Finish
+
+Report briefly: what was built, which tests survived being broken (and the fix), and anything I should check by hand. Then propose, without applying:
+
+- a line for `CLAUDE.md`, `ARCHITECTURE.md` or `DOMAIN.md` — **only** if this change moved a convention, a boundary or a term;
+- the PR description, starting `Implements: ` and the path of the spec;
+- if a PRD's Feature breakdown has a row this changes, what to re-slice.
+
+Don't push or open the PR unless I ask.

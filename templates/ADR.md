@@ -2,7 +2,7 @@
 
 ## Status
 
-[Proposed | Accepted — YYYY-MM-DD | Deprecated | Superseded by ADR-XXX]
+[Proposed | Accepted — YYYY-MM-DD | Superseded by ADR-XXX | Deprecated | Rejected]
 Supersedes: ADR-XXX (if any)
 
 ## Context

@@ -1,110 +1,78 @@
 # SDD in 5 files
 
-> Spec-driven development, the whole thing, on one page. **Five files** get you most of the benefit; everything else in this repo is reference you reach for *when a specific need fires* — not now. If this page is all you ever read, you're already doing SDD.
+> The whole method on one page. Everything else in this repo is reference, for when a specific need shows up.
 
-The point in one sentence: **write down what you want — your conventions, your intent, and how you'll know it works — before the agent writes code**, so its output matches your codebase instead of drifting away from it. AI agents fill silence with assumptions; these files remove the silence.
+**Write down what you want before the agent writes code:** your conventions, your intent, and how you'll know it works. Agents fill silence with assumptions. These files remove the silence.
 
 ---
 
 ## The five files
 
-| File | What it holds | When it's read |
-|------|---------------|----------------|
-| **`CLAUDE.md`** | conventions, stack, what NOT to do | the agent, **every session** — the one file it always loads |
-| **`README.md`** | what this project is, how to run it | humans first; the agent as a fallback |
-| **`ARCHITECTURE.md`** | layers, modules, boundaries — a diagram + ~200 words | the agent, when deciding *where* code goes |
-| **`DOMAIN.md`** | your jargon and abbreviations (skip if the domain is generic) | the agent, to name things the way you do |
-| **`specs/<date-slug>/spec.md`** | the one change you're making right now | the agent, **first**, before it writes code |
+| File | What it holds | Who reads it, when |
+|------|---------------|--------------------|
+| **`CLAUDE.md`** | conventions, commands, what NOT to do | the agent, every session |
+| **`README.md`** | what the project is, how to run it | people |
+| **`ARCHITECTURE.md`** | components and boundaries, one screen | the agent, when deciding where code goes |
+| **`DOMAIN.md`** | your jargon | the agent, when naming things |
+| **`specs/<date-slug>`** | the one change you're making now | the agent, before it writes code |
 
-The first four are the **stable layer** — write them once, grow them slowly. The fifth is **per change** — a new little spec each time, frozen after it merges. That's the whole shape: a stable base the agent always reads, plus one spec per change.
+The first four change slowly. The fifth is new for every change and freezes when it merges.
 
-> Truly minimal? Three files — `CLAUDE.md`, `README.md`, one `SPEC.md` — is the floor. Add `ARCHITECTURE.md` and `DOMAIN.md` the moment the agent starts guessing at structure or vocabulary. Below three, you're hoping, not specifying.
+**Start with three:** `CLAUDE.md`, `README.md`, one spec. Add `ARCHITECTURE.md` when the agent starts putting code in the wrong place, `DOMAIN.md` when it starts using the wrong words.
 
 ---
 
-## The two that carry the method
-
-**`CLAUDE.md`** — the agent's instruction hub. Keep it short (aim under ~300 lines). Skeleton:
+## A spec, minimum size
 
 ```markdown
-## Stack
-- [language + version, framework, data layer, logging, test framework]
-
-## Conventions
-- [pattern 1, with a reference to an example file in this repo]
-- [naming convention, with a concrete example]
-
-## Do NOT
-- [anti-pattern by name] · [a library you don't use] · [the wrong default the agent reaches for]
-
-## Active decisions
-- ADR-001 — [one-line summary]      ← only once you start writing ADRs
-```
-
-**`SPEC.md`** — one change, written *before* the code. The acceptance criteria are the part that matters most: they become your tests. Skeleton:
-
-```markdown
-# [Change name]
+# Reject empty URLs
 
 ## Goal
-[1–3 sentences: what problem, for whom, in which system.]
+`shorten("")` stores a useless entry. Callers should get an error instead.
 
 ## Out of scope
-- [what you are deliberately NOT doing — the highest-leverage line in the file]
+- Checking whether the URL is well-formed or reachable
 
 ## Acceptance criteria
-- [ ] [testable + specific, e.g. "POST /api/orders over the per-partner limit → 429 with Retry-After"]
-- [ ] ...
+- [ ] AC1: `shorten("")` raises ValueError and stores nothing
+- [ ] AC2: `shorten(None)` raises ValueError and stores nothing
+- [ ] AC3: a valid URL still round-trips
 ```
 
-Copy-pasteable full versions: [`templates/CLAUDE.md`](../templates/CLAUDE.md), [`templates/spec.md`](../templates/spec.md).
+The acceptance criteria matter most, because they become the tests. Out of scope comes second: it's what keeps the agent from helpfully building more than you asked for.
 
 ---
 
 ## The loop, per change
 
 ```
-1. Write spec.md          goal + acceptance criteria + out of scope
-2. Agent implements it    each acceptance criterion → one failing test → make it pass (red → green)
-3. Break the code         flip a value on purpose; the test must go red. Don't trust green.
-4. Merge & freeze         the PR links the spec; once merged, never edit it again (git is the status)
-5. Corrected the agent?   add ONE line to CLAUDE.md — that's how it stops drifting next time
+1. Spec              /sdd-spec     you confirm the acceptance criteria
+2. Plan and tasks    (same run)    you confirm; a bug fix skips this
+3. Build             /sdd-build    failing test → code → commit, per task
+4. Break the code    (same run)    the tests must go red; don't trust green
+5. Review and merge                the PR links the spec; merged = frozen
+6. Corrected the agent?            add one line to CLAUDE.md
 ```
 
-That's it. For a bigger change, the spec grows two siblings in the same folder — `PLAN.md` (the *how*: decisions, file layout) and `TASKS.md` (the *order*, each step ending in `→ verify:`). Spec → plan → tasks, written in that order, is the core loop; the [Feature Trio guide](spec-plan-tasks-guide.md) is the full treatment.
+How much to write for which size of change: [the table in the README](../README.md#the-commands). When in doubt, write less; a one-file spec splits into three later without rewriting anything.
 
-And for a feature too big for one pass: build it in **thin slices**, each one trip through this loop. Ship the thinnest slice that works end-to-end, learn from it, then spec the next — the order holds *inside* each slice; you loop *between* them. A shipped slice often changes what the next one should be — that's iteration working, not the plan failing.
-
----
-
-## Compress to fit the change
-
-| Change | Write |
-|--------|-------|
-| one-line / config tweak | just a PR description — no spec |
-| bug fix | a short `SPEC.md` (goal + acceptance criteria) |
-| small feature | one file, three sections: spec / plan / tasks |
-| real feature | the three-file trio in a `specs/<date-slug>/` folder |
-
-When in doubt, write the shorter one. You can always promote a one-file trio into three files later — nothing is rewritten, only relocated.
+**Too big for one pass?** Build the thinnest version that works end to end, ship it, then spec the next slice. What you ship usually changes what should come next.
 
 ---
 
-## When you outgrow 5 files
+## Adding more
 
-Add the next document only when **something pulls it into being** — a real reader, a real recurring need — never because a methodology mentions it.
+Add a document when something asks for it, never because a method mentions it.
 
-| Trigger | Add |
-|---------|-----|
-| third time you explain the test conventions to the agent | `TESTING.md` |
-| first hard-to-reverse decision (ORM, auth, message broker) | `docs/adr/ADR-001-….md` |
+| When | Add |
+|------|-----|
+| you keep explaining the test conventions | `TESTING.md` |
+| first decision that's hard to reverse | an ADR in `docs/adr/` |
 | first production incident | a runbook entry |
-| more than one person has to agree on the *what* | a one-page PRD |
+| more than one person has to agree on *what* to build | a one-page PRD |
 
-A repo with 5 always-fresh files beats one with 30 stale ones. Discipline over completeness.
-
-When you genuinely need the depth: the map to all of it is the [overview](spec-driven-development-guide.md) (its [Absolute Minimum](spec-driven-development-guide.md#the-absolute-minimum) adds the full table of when to add which file), and the one deep guide worth reading is the [Feature Trio](spec-plan-tasks-guide.md).
+Five current files beat thirty stale ones. The [longer trigger table](spec-driven-development-guide.md#add-the-rest-reactively-not-proactively) is in the overview; the guide worth reading next is [spec → plan → tasks](spec-plan-tasks-guide.md).
 
 ---
 
-*Part of the [SDD guides repo](../README.md). This page is the front door; the method's heart is [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md).*
+*Part of the [SDD guides repo](../README.md).*

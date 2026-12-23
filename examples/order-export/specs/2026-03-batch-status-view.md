@@ -24,21 +24,20 @@
 
 ## Plan — how
 
-- One read-model query, no new tables: a batch is `stuck` if its orders are all `RDY` and `NOW() - created_at > INTERVAL '2 hours'`; `partial` if it has both `RDY` and `SENT` orders
+- One read-model query, no new tables: a batch is `stuck` if its orders are all `RDY` and `created_at < DATEADD(HOUR, -2, SYSUTCDATETIME())`; `partial` if it has both `RDY` and `SENT` orders
 - Read from `order_batch` + `order_log` (both exist since feature 1, the walking skeleton) — deliberately no dependency on feature 3's delivery tables, so this ships on the skeleton alone
 - `GET /ops/batches/attention` → `BatchAttentionDto[]`; a minimal server-rendered table
 - Touch only: `BatchAttentionRepository.cs`, `OpsController.cs`
 
 ## Tasks — in what order
 
-- [x] 0. **Spike (throwaway, 2026-03-02):** dumped every batch with its order statuses and age into a scratch table and sat with an ops operator. Learned that *"needs attention"* = stuck or half-finished (`partial`); a flat status list was noise. Branch deleted. *(This is what produced the AC above — and showed the first one was wrong.)*
-- [x] 1. Failing test: an all-`RDY` batch created 3h ago → `stuck` → verify: red (no query yet)
-- [x] 2. `BatchAttentionRepository` query + unit tests for both signals → verify: AC1, AC2 green
-- [x] 3. Wire `GET /ops/batches/attention`, exclude fully-sent → verify: AC3 green end to end
+- [x] 0. **Spike (throwaway, 2026-03-02):** dumped every batch with its order statuses and age into a scratch table and sat with an ops operator. Learned that *"needs attention"* = stuck or half-finished (`partial`); a flat status list was noise. Branch deleted. *(This is where the acceptance criteria came from.)*
+- [x] 1. `BatchAttentionRepository` query → verify: tests for both signals pass (AC1: an all-`RDY` batch created 3h ago is `stuck`; AC2)
+- [x] 2. Wire `GET /ops/batches/attention`, exclude fully-sent → verify: AC3 green end to end
 
 ## Notes
 
-- [2026-03-04]: **AC1 was wrong.** The first draft said *"list all batches ordered by status, newest first."* Building it, the ops reviewer pointed out they'd still have to eyeball every row to find the bad ones — a list of statuses isn't a "needs attention" view. Replaced it with the `stuck` / `partial` signals the spike had actually surfaced. Not merged yet, so not frozen: an in-place edit + a re-run of `/sdd-check`, not a new spec.
+- [2026-03-04]: **AC1 was wrong.** The first draft said *"list all batches ordered by status, newest first."* Building it, the ops reviewer pointed out they'd still have to eyeball every row to find the bad ones — a list of statuses isn't a "needs attention" view. Replaced it with the `stuck` / `partial` signals the spike had actually surfaced. Not merged yet, so not frozen: an in-place edit, not a new spec.
 
 ---
 *Illustrative one-file discovery trio (merged). The Notes line about the wrong first AC is kept on purpose — the messy reality of a first spec that was wrong is the point, not something to tidy away.*

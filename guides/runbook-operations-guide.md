@@ -1,6 +1,6 @@
 # Runbook / Operations Documentation Guide
 
-> A practical guide to writing the document that saves you at 3 a.m. — and that an AI coding agent reads when you ask it to generate a diagnostic script, a recovery procedure, or a maintenance task.
+> What to write down after something breaks, so the next time is shorter. Start with your first incident, not before.
 
 ---
 
@@ -17,7 +17,6 @@
 9. [Maintenance Discipline](#maintenance-discipline)
 10. [Working with the Agent](#working-with-the-agent)
 11. [Anti-Patterns](#anti-patterns)
-12. [Golden Rules](#golden-rules)
 
 ---
 
@@ -35,14 +34,6 @@ A runbook fails if any of these three audiences can't act on it.
 
 **The core insight:** documentation about *what code does* lives in code and tests. Documentation about *how to keep the system running when reality intrudes* lives in a runbook — because no test catches "the SFTP partner rotated their host key without telling us."
 
-Related terms you'll see used interchangeably (with subtle differences):
-- **Runbook** — step-by-step procedures for known operations and incidents
-- **Operations manual / OPERATIONS.md** — broader scope: runbook + day-to-day maintenance + monitoring
-- **Playbook** — typically incident-response specific, often security-focused
-- **SOP (Standard Operating Procedure)** — formal, audit-oriented version of a runbook (regulated industries)
-
-For most projects, one file or one folder under any of these names works. Don't dwell on the label — focus on whether someone can act on what's written.
-
 ---
 
 ## One file, then a folder — naming and organization
@@ -59,7 +50,7 @@ Two filenames cover overlapping territory. Pick one early and stick with it:
 1. Create `docs/runbooks/`.
 2. Move each procedure to its own file, keeping the title as the filename slug.
 3. Replace each procedure in `OPERATIONS.md` with a one-line link — it stays as the index plus global routines (release and monitoring guides can move out to `docs/deployment.md` / `docs/monitoring.md` the same way).
-4. Add a `README.md` index and a `_template.md` to the folder.
+4. Add a `README.md` index to the folder.
 
 ```
 docs/
@@ -68,10 +59,7 @@ docs/
     ├── README.md                    # alphabetical index with one-line descriptions
     ├── sftp-delivery-stuck.md
     ├── quartz-job-stuck.md
-    ├── database-connection-pool-exhausted.md
-    ├── _template.md                 # blank entry to copy
-    └── archived/                    # outdated procedures, kept for context
-        └── 2025-old-load-balancer.md
+    └── database-connection-pool-exhausted.md
 ```
 
 The folder buys per-entry ownership, diffs scoped to one procedure, and per-entry "Last verified" dates. It costs discovery: it needs good filenames, the index, and a pointer from `CLAUDE.md` — otherwise one entry rots without anyone noticing.
@@ -149,64 +137,17 @@ A runbook attracts unrelated content unless you draw the line clearly.
 
 ## How Runbooks Relate to Postmortems
 
-Runbooks and postmortems both deal with incidents, but on different timescales — and new teams routinely confuse them, or pick one assuming it covers the other:
-
-|  | Runbook | Postmortem |
+|  | Runbook entry | Postmortem |
 |---|---|---|
-| **When read** | During an incident (3 a.m., half awake) | Days or weeks after the incident |
-| **Time frame** | *"What do I do right now?"* | *"What happened, why, and what changes?"* |
-| **Audience** | On-call engineer under stress | Engineering team + management, in a calm review |
-| **Format** | Symptoms → diagnosis → recovery → verification | Summary → timeline → root cause → lessons → action items |
-| **Updated when** | Within 24 h of every incident (plus quarterly audit) | Once, after the incident — then frozen |
-| **Lifetime** | Living (continuously updated) | Frozen artifact, archived |
-| **Lives in** | `docs/runbooks/<symptom-slug>.md` | `docs/postmortems/YYYY-MM-DD-<incident-slug>.md` |
-| **Goal** | Mean-time-to-recovery ↓ | Mean-time-between-incidents ↓ |
+| **Answers** | *What do I do right now?* | *What happened, why, and what changes?* |
+| **Read** | during the incident | calmly, afterwards |
+| **Written** | within a day, while you remember the steps | within a week, once things have cooled off |
+| **Then** | kept up to date | frozen |
+| **Lives in** | `docs/runbooks/<symptom>.md` | `docs/postmortems/YYYY-MM-DD-<slug>.md` |
 
-They aren't alternatives, they're a sequence — and each avoids a different trap. **A runbook without postmortems** stays shallow: nobody asks *why* incidents recur, so the same root cause produces three more incidents, each patched in the runbook, none named. **Postmortems without a runbook** produce real lessons — and at 3 a.m. the on-call still has to figure out the recovery from scratch. This section covers when each gets written, and how they feed each other.
+Five rough bullets the next day beat a polished entry a week later. Not every incident needs a postmortem; write one when you want to stop it happening again. It often shows what the runbook was missing: a stale command, no entry for this symptom, an entry nobody could follow under stress.
 
-### The post-incident sequence
-
-Every non-trivial incident produces two artifacts, in this order:
-
-```
-Incident → resolved
-   ↓
-24 h: write or update the runbook entry          (so next on-call is faster)
-   ↓
-1–7 d: write the postmortem                       (root cause + lessons + action items)
-   ↓
-The postmortem often surfaces "the runbook entry needs more depth here" — close the loop
-```
-
-The **24-hour rule for the runbook entry** is the critical one. Memory of the recovery steps is freshest the day after; a week later, half the *"oh I also had to do X"* details have evaporated. Even a 5-bullet rough draft of the runbook entry at 24h is more valuable than a polished version at 7d.
-
-The **postmortem can wait a few days** because it's analysis, not action. Slowing it down often makes it better — emotions cool, root cause analysis gets more honest.
-
-### What goes where
-
-Per-incident artifact split:
-
-- **Runbook entry** — recovery steps, exact commands, symptoms to match next time, escalation contacts. *"What does the next on-call need to know?"*
-- **Postmortem** — what happened, why (root cause), what we learned, what changes (action items). *"What does the engineering org need to know?"*
-
-If a piece of information is *what to do next time the same symptom appears*, it belongs in the runbook. If it's *why this happened and how we change to prevent recurrence*, it belongs in the postmortem.
-
-### When the postmortem reveals runbook gaps
-
-A common postmortem finding: *"the runbook didn't help because [reason]."* Examples:
-
-- The runbook entry for the symptom existed but commands were stale
-- No runbook entry existed for this symptom shape
-- The runbook entry pointed at a service that no longer exists
-- The runbook was technically correct but unreadable under stress
-
-Each of these is a runbook action item — usually one of the first ones in the postmortem's action-items list. Postmortems are the most consistent source of runbook quality improvements; if your postmortems aren't surfacing runbook gaps, either the postmortems aren't deep enough or the runbook is already exceptional (rare).
-
-### Anti-pattern: collapsing the two
-
-Writing one document that's *"part runbook, part postmortem"* — usually because someone wanted to skip writing both. The result fails at both jobs: too narrative for 3 a.m., too procedural for calm review. Keep them separate; let each be the best version of itself.
-
-A short postmortem template lives at [`templates/postmortem.md`](../templates/postmortem.md).
+Don't merge the two into one document. It'll be too long at 3 a.m. and too shallow afterwards. Template: [`templates/postmortem.md`](../templates/postmortem.md).
 
 ---
 
@@ -216,18 +157,18 @@ Every entry — whether for an incident, a maintenance task, or a deployment —
 
 ### Required fields
 
-1. **Title** — a short noun phrase describing the situation, not the solution. *"SFTP delivery stuck"* — not *"Restart SFTP job"*. The on-call searches for symptoms, not for fixes.
-2. **Severity / Impact** — what is broken from the user's perspective, and how bad it is.
-3. **Symptoms** — what an on-call will *see* (alerts, log messages, dashboard state). The matching surface.
-4. **Pre-checks** — quick sanity checks before you start changing things. Often the issue is "this isn't actually broken, just slow."
-5. **Diagnosis steps** — narrowing down the cause, in order.
-6. **Recovery steps** — the actual fix, with exact commands and expected outputs.
-7. **Verification** — how to confirm the fix worked.
-8. **Escalation** — who to call and when, if any step fails.
-9. **Post-incident actions** — what to do *after* the fix (notify users, write up incident, file follow-up ticket).
+1. **Title** — the situation, not the solution. *"SFTP delivery stuck"*, not *"Restart SFTP job"*. People search for symptoms, not fixes.
+2. **Symptoms** — what you'll *see*: alerts, log messages, dashboard state.
+3. **Diagnosis** — how to narrow down the cause, in order.
+4. **Recovery** — the fix, with exact commands and expected output.
+5. **Verification** — how to confirm it worked.
 
 ### Optional but valuable fields
 
+- **Impact** — what's broken for the user, and how badly.
+- **Pre-checks** — is it really broken, or just slow?
+- **Escalation** — who to call when a step fails.
+- **Afterwards** — who to notify, what ticket to file.
 - **Last verified** — date you last walked through the procedure end-to-end. Anything older than 6 months should be re-verified.
 - **Related entries** — links to nearby procedures (so the on-call can jump if symptoms point elsewhere).
 - **Related ADRs / specs** — if the procedure exists because of a specific decision (e.g., *"we don't auto-retry because ADR-014"*), link it.
@@ -382,7 +323,7 @@ After any recovery path:
 
 1. Add a comment to the incident channel summarizing root cause + fix.
 2. If this is a new failure mode → add a new runbook entry or extend this one.
-3. If recovery took > 30 min → schedule a post-mortem (template: `docs/templates/postmortem.md`).
+3. If recovery took > 30 min → schedule a post-mortem (see `docs/postmortems/`).
 4. Open a ticket if a permanent fix is needed (e.g., automate Recovery C if it happens > 1×/week).
 
 ## Related
@@ -412,7 +353,7 @@ Both roles work best when the runbook is written for *machine readability as wel
 - **Stable, predictable section names.** "Symptoms / Diagnosis / Recovery / Verification" everywhere — not "What's broken" in one entry and "Issue description" in another. The agent learns the schema and uses it.
 - **Code blocks with explicit language tags.** ` ```bash`, ` ```sql`, ` ```json` — not bare triple-backticks. This lets the agent extract and reuse commands cleanly.
 - **Explicit expected outputs.** *"Expected: `{"status":"UP"}`"* — the agent can use this to generate matching tests or assertions.
-- **Cross-references in `[[name]]` or full-path form.** *"see `docs/runbooks/quartz-job-stuck.md`"* — not *"see the Quartz runbook"*. The agent can follow a path; it can't follow an allusion.
+- **Full paths in cross-references.** *"see `docs/runbooks/quartz-job-stuck.md`"* — not *"see the Quartz runbook"*. The agent can follow a path; it can't follow an allusion.
 - **No metaphors or insider jokes.** *"The Beast"* might be how the team refers to the legacy importer, but in the runbook call it `LegacyCsvImporter`. The agent doesn't know your nicknames.
 
 ### In `CLAUDE.md`, point the agent at the runbook
@@ -437,53 +378,19 @@ This single block prevents the agent from confidently hallucinating `systemctl r
 
 ## Maintenance Discipline
 
-A runbook rots faster than any other documentation. Code changes, services move, hostnames change, partners rotate keys — and the runbook silently lies until 3 a.m.
+Stale is worse than missing. Missing makes you investigate; stale makes you trust a lie.
 
-### The maintenance budget
-
-Budget time explicitly:
-
-- **After every production incident:** 15 minutes to update the relevant entry (or create one). If you skip this, the next on-call hits the same wall.
-- **After every release that touches infrastructure:** 10 minutes to check whether any commands, paths, or hostnames in the runbook are now stale.
-- **Quarterly:** a 1-hour walkthrough where someone *actually executes* one or two entries against staging. Mark them with the new "Last verified" date.
-- **Annually:** archive obviously-dead entries to `docs/runbooks/archived/`. Don't delete — old entries are sometimes the only record of a system that lived once.
-
-### Ownership
-
-Every entry needs an owner — typically a team, not a person (people leave). Encode this in the entry header:
-
-```markdown
-**Owner:** Platform team (`#platform-oncall`)
-**Last verified:** 2026-05-12
-```
-
-A runbook entry without an owner is dead the day its author changes jobs.
-
-### The "last verified" discipline
-
-Treat older-than-6-months entries as suspicious. Add a section to the runbook index:
-
-```markdown
-## Verification status
-
-| Entry | Owner | Last verified | Status |
-|-------|-------|---------------|--------|
-| sftp-delivery-stuck | Platform | 2026-05-12 | OK |
-| quartz-job-stuck | Platform | 2025-11-03 | Stale — re-verify Q3 |
-| disk-space-low | Platform | 2024-08-15 | Stale > 12mo — owner please verify |
-```
-
-Stale-but-present is more dangerous than missing. Missing makes you investigate; stale-but-present makes you trust a lie.
-
-### After a near-miss
-
-Every time you say *"good thing I remembered to check X — that wasn't in the runbook"*, write it down before you forget. Near-misses are the most valuable runbook source — better than incidents, because no one was woken up to learn the lesson.
+- **After every incident,** fix the entry you used, or write the one you needed.
+- **After a release that moves infrastructure,** check the commands and hostnames.
+- **`Last verified`** at the top of each entry is the date someone last *ran* it, not read it. Distrust anything older than six months.
+- **After a near-miss** (*"good thing I remembered to check X"*), write X down.
+- **Dead entry?** Delete it. Git remembers.
 
 ---
 
 ## Working with the Agent
 
-The agent plays two roles here — consumer and co-author (see [Writing for AI Agents](#writing-for-ai-agents)) — and two prompts cover most of the work. In both, the agent drafts and you verify every command before it's saved: an unverified entry is worse than none ([anti-pattern 9](#9-auto-generated-runbooks-from-ai)).
+The agent plays two roles here — consumer and co-author (see [Writing for AI Agents](#writing-for-ai-agents)) — and two prompts cover most of the work. In both, the agent drafts and you verify every command before it's saved: an unverified entry is worse than none.
 
 **Drafting a new entry after an incident** — inside the 24-hour window, while the recovery steps are fresh. **Prompt:**
 
@@ -491,10 +398,7 @@ The agent plays two roles here — consumer and co-author (see [Writing for AI A
 We just resolved an incident: [one-line summary].
 Root cause was [X]. Recovery steps were [Y, Z].
 
-Draft a new runbook entry at docs/runbooks/[slug].md using the template at
-docs/runbooks/_template.md.
-
-Fill in:
+Draft a runbook entry at docs/runbooks/[slug].md. Sections:
 - Symptoms (what the on-call would see at the start)
 - Pre-checks, Diagnosis, Recovery
 - Verification
@@ -521,68 +425,17 @@ If something in the runbook is unclear, list it as a question instead of guessin
 
 This pattern — *runbook is the spec, script is the artifact* — is much more reliable than asking the agent to invent diagnostics from scratch.
 
-The other recurring situations don't need a prompt of their own: a postmortem that exposes gaps → [When the postmortem reveals runbook gaps](#when-the-postmortem-reveals-runbook-gaps); an infrastructure change or an entry going stale → [Maintenance Discipline](#maintenance-discipline); a new background job or integration → it ships with its entry ([golden rule 8](#golden-rules)). For how the agent reads files and keeps long sessions affordable, see [`working-with-agents-guide.md`](working-with-agents-guide.md).
-
 ---
 
 ## Anti-Patterns
 
-What makes runbooks fail in practice:
-
-### 1. The "vibes-based" runbook
-Entries that say *"check the logs"* without specifying *which* log, *what* to grep for, and *what* a healthy match looks like. The on-call ends up tailing six log files at random. Useless under stress.
-
-### 2. Architecture in the runbook
-Entries that explain *why* the system was designed a certain way. This belongs in `ARCHITECTURE.md` or an ADR. In the runbook, it pads the entry and delays the on-call from reaching the fix.
-
-### 3. The append-only runbook
-Every new failure gets a new entry. Old entries with stale commands stay forever. After two years the runbook is 80% lies and the team has learned to ignore it. The cure: explicit "Last verified" dates and quarterly walkthroughs.
-
-### 4. The runbook nobody owns
-Written once by someone who is now in a different team. Status: unknown. Recovery commands: unknown if they still work. Cure: assign team-level ownership at creation; review owners annually.
-
-### 5. The runbook with no symptoms section
-The entry is titled *"Restart Quartz scheduler"* — but the on-call doesn't know whether the symptom they're seeing means they should restart Quartz. Entries should be findable by what the on-call *sees*, not by what the engineer who wrote it thinks the fix is.
-
-### 6. Untested entries
-The procedure was correct *when it was written* but the system changed and no one re-ran it. The cure: the quarterly "actually execute one entry against staging" ritual.
-
-### 7. Embedded secrets
-Runbook entries with credentials, tokens, or internal URLs that are sensitive. The runbook lives in version control — secrets belong in your secret manager, with the runbook pointing to *how to retrieve them* (`vault read secret/orders/sftp/prod`), not embedding them.
-
-### 8. Procedures that require tribal knowledge
-*"Restart the cluster the usual way."* What's the usual way? The runbook exists precisely so that the *not-usual* engineer can do it.
-
-### 9. Auto-generated runbooks from AI
-You let the agent generate the runbook from "what it knows about the system" without verifying each command. Result: confident-sounding lies. Treat agent-drafted runbook entries the same as agent-drafted ADRs — *draft only, you verify before saving*.
-
-### 10. Runbook entries triggered by alerts that no longer exist
-Every alert in your monitoring should map to a runbook entry, and every runbook entry triggered by an alert should reference the alert by name. Cure: keep an `alerts-reference.md` that links each alert to its runbook entry and break the build (or just a periodic check) when one references a missing other.
+1. **"Check the logs."** Which log, looking for what, and what's normal?
+2. **Titled by the fix.** *"Restart Quartz"* can't be found by someone who sees *"deliveries stuck"*.
+3. **Architecture lessons.** Link to `ARCHITECTURE.md`. Nobody reads theory at 3 a.m.
+4. **Secrets in the file.** Write how to fetch them, not what they are.
+5. **"Restart it the usual way."** The entry exists for the person who doesn't know the usual way.
+6. **Written by the agent, never run.** Confident, plausible, wrong. Run every command before you save it.
 
 ---
 
-## Golden Rules
-
-1. **The runbook earns its place by being the first thing you open when something is wrong.** If it's not actionable under stress, it's not a runbook — it's prose.
-
-2. **Symptoms first, fixes second.** Entries are found by what the on-call *sees*, not by what the author *knows*.
-
-3. **Exact commands, real paths, copy-pasteable queries.** "Check the logs" is not a runbook step.
-
-4. **Every entry has an owner and a "last verified" date.** Stale-but-present is more dangerous than missing.
-
-5. **15 minutes after every incident.** Update or create the relevant entry while it's fresh. Skip this and your team relearns the same lesson next quarter.
-
-6. **One file until it hurts, then split.** Start with `OPERATIONS.md`. Move to `docs/runbooks/` when navigation becomes the bottleneck — not before.
-
-7. **Architecture, decisions, and specs do not belong in the runbook.** Link to them; do not duplicate them.
-
-8. **Every new feature with operational surface ships with its runbook entry.** Background jobs, external integrations, persistent state — none of them are "done" without operational documentation.
-
-9. **The agent drafts; you verify.** Auto-generated runbook entries with un-verified commands are worse than no runbook.
-
-10. **Test your runbook before reality does.** A procedure no one has executed in a year is a hypothesis, not a procedure.
-
----
-
-*This guide complements [`spec-driven-development-guide.md`](spec-driven-development-guide.md), which covers the design and decision layers (CLAUDE.md, ARCHITECTURE.md, ADRs, specs). The runbook is the operational layer that keeps those decisions running.*
+*Blank entry to copy: [`templates/runbook.md`](../templates/runbook.md).*

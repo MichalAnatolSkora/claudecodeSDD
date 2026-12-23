@@ -20,7 +20,7 @@ This is the **golden thread**: a PRD's goals flow into feature slices, one slice
 
 | You see… | …pointing at | which shows |
 |----------|--------------|-------------|
-| PRD goal G3 "resilience" | feature 3 in the breakdown | goals drive features |
+| PRD success criterion 3, "resilient to transient failure" | feature 3 in the breakdown | criteria drive features |
 | `SPEC.md` acceptance criteria | `TASKS.md` Verification table | every AC has a task |
 | `PLAN.md` "use Polly" decision | `ADR-015` | hard decisions become ADRs |
 | `ADR-015` | `CLAUDE.md` § Active decisions | the ADR list is the agent's gate |

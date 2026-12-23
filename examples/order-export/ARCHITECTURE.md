@@ -9,7 +9,7 @@ flowchart TD
     Sched[Quartz scheduler] -->|per-partner trigger| Exp[Export pipeline]
     API[Minimal API: trigger + status] --> Exp
     Exp -->|query RDY orders| Repo[Repositories - Dapper]
-    Repo --> DB[MS SQL: order_log / partner / delivery_attempt]
+    Repo --> DB[MS SQL: order_log / order_batch / partner / delivery_attempt]
     Exp -->|render| Fmt[Formatters: BatchXmlMerger / CsvWriter]
     Fmt --> Del[Delivery: SftpDeliveryService + retry]
     Del -->|SFTP| Partner[Partner SFTP]
@@ -24,7 +24,7 @@ flowchart TD
 - **Formatters** — `BatchXmlMerger` (XML) and `CsvWriter` (CSV), selected by partner config. Pure functions of `(orders, partner) → file bytes`.
 - **Delivery** — `SftpDeliveryService` uploads the file, wraps the transfer in a retry policy, and records each attempt.
 - **Repositories** — Dapper, one per aggregate (`OrderLogRepository`, `PartnerRepository`, `DeliveryAttemptRepository`). All SQL lives here.
-- **Database** — MS SQL Server: `app.order_log`, `app.partner`, `app.delivery_attempt`.
+- **Database** — MS SQL Server: `app.order_log`, `app.order_batch`, `app.partner`, `app.delivery_attempt`.
 
 ## Boundaries
 
@@ -35,7 +35,7 @@ flowchart TD
 ## Data flow — a normal batch
 
 1. Quartz fires `acme-bank`'s job → handler asks `OrderLogRepository` for its `RDY` orders.
-2. Handler builds the batch model → a formatter renders HDR + DTL to XML or CSV.
+2. Handler builds the batch model and `OrderLogRepository` writes the `order_batch` row → a formatter renders HDR + DTL to XML or CSV.
 3. `SftpDeliveryService` uploads the file; on success it marks the orders `SENT` and writes a `delivery_attempt` row with status `OK`.
 4. On failure it retries with backoff (see [`ADR-015`](docs/adr/ADR-015-delivery-retry-backoff.md)); if retries exhaust, the batch is **dead-lettered** (`FAILED`) for operator follow-up.
 

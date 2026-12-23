@@ -1,50 +1,29 @@
 # Testing in SDD: Tests the Agent Writes (and You Verify)
 
-> How testing fits into spec-driven development — and how to make it work when an AI agent writes most of the tests. The short version: the spec's **acceptance criteria are the test contract**, the agent writes the tests as it implements, and your job shifts from *writing* tests to *verifying the agent's tests actually verify something*. Built for teams of **1–10**.
+> The agent writes the tests; you make sure they'd notice if something broke. The spec's **acceptance criteria are the test contract**, and a green suite is a claim, not proof.
 
 ---
 
 ## Table of Contents
 
-1. [What this guide is](#what-this-guide-is)
-2. [Where testing lives in SDD](#where-testing-lives-in-sdd)
-3. [TESTING.md — the conventions the agent reads](#testingmd--the-conventions-the-agent-reads)
-4. [From acceptance criteria to tests](#from-acceptance-criteria-to-tests)
-5. [TDD with an agent (red → green)](#tdd-with-an-agent-red--green)
-6. [Getting good tests out of the agent](#getting-good-tests-out-of-the-agent)
-7. [Don't trust green — verify the agent's tests](#dont-trust-green--verify-the-agents-tests)
-8. [What to test (pragmatic coverage)](#what-to-test-pragmatic-coverage)
-9. [The agent's run-fix loop](#the-agents-run-fix-loop)
-10. [AI-assisted testing prompts](#ai-assisted-testing-prompts)
-11. [Anti-patterns](#anti-patterns)
-12. [Golden rules](#golden-rules)
-
----
-
-## What this guide is
-
-In SDD you don't bolt testing on at the end. Every spec already carries **acceptance criteria** — the testable definition of done — and every `TASKS.md` already ends each step with `→ verify:`. Testing is just the discipline of turning those into real, running tests, and (increasingly) letting the agent write them.
-
-This guide covers the part the other guides only gesture at:
-
-- where tests live in the SDD loop,
-- the `TESTING.md` file that makes the agent write tests in *your* style,
-- how to get **good** tests out of an agent (its tests are the output most likely to be confidently wrong),
-- and how to not trust a green suite that proves nothing.
-
-It assumes the agent does most of the typing. Your leverage is in the acceptance criteria you write and the tests you sanity-check — not in hand-writing every assertion.
+1. [Where testing lives in SDD](#where-testing-lives-in-sdd)
+2. [TESTING.md — the conventions the agent reads](#testingmd--the-conventions-the-agent-reads)
+3. [From acceptance criteria to tests](#from-acceptance-criteria-to-tests)
+4. [TDD with an agent (red → green)](#tdd-with-an-agent-red--green)
+5. [Getting good tests out of the agent](#getting-good-tests-out-of-the-agent)
+6. [Don't trust green — verify the agent's tests](#dont-trust-green--verify-the-agents-tests)
+7. [What to test (pragmatic coverage)](#what-to-test-pragmatic-coverage)
+8. [AI-assisted testing prompts](#ai-assisted-testing-prompts)
+9. [Anti-patterns](#anti-patterns)
 
 ---
 
 ## Where testing lives in SDD
 
-Three places, already in the method:
-
-- **`SPEC.md` § Acceptance criteria = the test contract.** Each AC is phrased so it *could be a test name* (*"POST /api/orders with no `X-Partner-Id` → 400"*). That's not a coincidence — the ACs are the tests, written in English first.
-- **`TASKS.md` = where tests get written.** The implementation steps are ordered red→green (failing test first), and the **Verification (against acceptance criteria)** section maps every AC to the task/test that proves it. `/sdd-check` runs *before* implementation, so what it checks is that every AC has a **task** (and a Verification row) — the tests themselves arrive later, in the red→green loop of `/sdd-build`.
-- **`TESTING.md` = the conventions the agent reads.** So the tests it writes match your framework, layout, and mocking rules instead of its own defaults.
-
-So "adding testing to SDD" is mostly: write testable ACs, keep the red→green order, and give the agent a `TESTING.md`. The rest of this guide is doing that well.
+- **The spec's acceptance criteria** are the tests, written in English first: *"POST /api/orders with no `X-Partner-Id` → 400"*.
+- **The tasks** say when each gets written. A task is a test plus the code that passes it.
+- **`TESTING.md`** tells the agent how tests are done here, so it doesn't make up its own style.
+- **`/sdd-build`** runs the loop and breaks the code at the end.
 
 ---
 
@@ -61,7 +40,7 @@ Keep it short. It should answer the questions the agent would otherwise guess:
 - **Test data / fixtures** — how to build test data (builders, factories, fixtures) and where shared ones live.
 - **What "done" means** — coverage expectations (a target, or "cover every AC + the gnarly paths") and what doesn't need a test (trivial getters, generated code).
 
-A copy-pasteable starting point lives at [`templates/TESTING.md`](../templates/TESTING.md). Trigger to write it: the **third time** you correct the agent on a test convention (per the main guide's reactive-files rule).
+A copy-pasteable starting point lives at [`templates/TESTING.md`](../templates/TESTING.md). Write it when you notice you're correcting the agent on the same test convention again. Until then the test command in `CLAUDE.md` is enough.
 
 ---
 
@@ -79,11 +58,11 @@ If an AC is hard to write a test for, that's a signal the AC is vague or the des
 
 ## TDD with an agent (red → green)
 
-`TASKS.md` already opens features with a failing test. With an agent, the loop is:
+This is what `/sdd-build` does for each task:
 
 1. **Red** — write the failing test for the next AC *first*. Run it; confirm it fails **for the right reason** (the behaviour is missing — not a typo, not a missing import).
 2. **Green** — implement the minimum to pass it. Run; confirm green.
-3. **Next** — move to the next AC. Don't write three features then backfill tests.
+3. **Next** — on to the next one. A test that passes straight away because earlier work already covered it is fine; keep it.
 
 Why red-first matters with an agent specifically: a test written *after* the code tends to assert whatever the code already does — **including its bugs**. A test written *before* asserts what the AC says *should* happen. The order is a cheap guard against the agent rubber-stamping its own implementation.
 
@@ -145,7 +124,7 @@ Coverage targets are a trap for small teams. Test by *value at risk*, not by per
 - **Always:** every acceptance criterion; the gnarly/risky bits (money, auth, concurrency, data migrations — anything you'd be scared to break).
 - **Usually:** integration tests over the real seams (DB, HTTP) where the bugs actually live — for a 1–10 team these catch more than a wall of mocked unit tests.
 - **Skip:** trivial getters/setters, framework glue, generated code, and anything a type-checker already guarantees.
-- **Don't** chase 100% — the last 20% is mostly testing trivia, and a green 100% of weak tests is worse than 70% of real ones (it lies to you).
+- **Don't** chase a percentage. Weak tests raise the number just as well as real ones.
 
 The 1–10 default: **a thin layer of integration tests on the ACs and the scary paths, plus unit tests where the logic is dense.** Grow it when a class of bug keeps escaping.
 
@@ -153,61 +132,22 @@ The 1–10 default: **a thin layer of integration tests on the ACs and the scary
 
 ---
 
-## The agent's run-fix loop
-
-The agent can close the loop itself if you give it a runnable target — this is "Goal-Driven Execution" applied to tests:
-
-1. Write the failing test (red).
-2. Implement.
-3. **Run the suite.** Read the failure output.
-4. Fix. Re-run. Repeat until green.
-5. Then stop — don't keep "improving."
-
-**Prompt:**
-
-```text
-Work tasks.md from where we are. For each task: write/keep its test, run the suite,
-and if it's red, read the failure and fix it — loop until green before the next task.
-Show me the diff and the test output at each task boundary, not a wall at the end.
-```
-
-Let the agent run the tests (it reads a failure better than it predicts one). Your gate is at task boundaries: review the diff + the test, and run the break-it check on anything important.
-
----
-
 ## AI-assisted testing prompts
 
-Five reusable prompts (the agent types; you judge):
+Beyond the review prompt above, two that come up:
 
-1. **Write tests from ACs** — *"Write tests for every acceptance criterion in `SPEC.md`, following `TESTING.md`. One test per case (happy + each failure/boundary). Name each after the AC. Don't change production code."*
-2. **Add the missing edge cases** — *"List the edge and error cases the current tests don't cover (empty, null, boundary, concurrent, malformed). Add a test for each."*
-3. **Critique a test for weakness** — the *"would it pass if broken?"* prompt above.
-4. **Generate test data / fixtures** — *"Build a test-data builder for `Order` with sensible defaults and overridable fields, per `TESTING.md`'s fixture convention."*
-5. **Triage a flaky test** — *"This test is flaky. Find the non-determinism (clock, ordering, shared state, real I/O) and make it deterministic — inject the clock, don't `sleep`."*
+- **Missing edge cases** — *"List the edge and error cases these tests don't cover (empty, null, boundary, concurrent, malformed). Don't write them yet."* Then pick.
+- **Flaky test** — *"This test is flaky. Find what makes it non-deterministic (clock, order, shared state, real I/O) and fix that. Don't add a sleep."*
 
 ---
 
 ## Anti-patterns
 
-1. **Tests written after the fact to hit a coverage number.** They assert what the code does, bugs included. Write the test from the AC, ideally first.
-2. **The green-but-hollow suite.** Hundreds of passing tests, none of which fail when you break the code. Run the break-it check on anything that matters.
-3. **Testing the mock.** So much is mocked the test only proves the mocks were called. Mock the edges, not the unit.
-4. **Snapshot-everything.** Giant auto-generated snapshots nobody reads; they pass until they don't, and then everyone just re-blesses them. Use sparingly, for stable output only.
-5. **Chasing 100%.** Effort goes to trivia while the scary paths get one happy-path test. Test by risk.
-6. **A Verification section that doesn't map to tests.** If *"AC4 → covered"* points at no real test, it's a checkbox, not coverage. `/sdd-check` flags vague rows before implementation; the break-the-code check is what proves the test is real.
+1. **Tests written afterwards to hit a number.** They assert what the code does, bugs included.
+2. **Hundreds of green tests that never go red.** Break something and see.
+3. **Testing the mocks.** If everything is mocked, that's all you've tested.
+4. **Snapshots of everything.** Nobody reads them; everybody re-approves them.
 
 ---
 
-## Golden rules
-
-1. **The acceptance criteria are the tests.** Write them testable; the tests are their translation.
-2. **Red before green.** A test written after the code asserts the code's bugs.
-3. **A test that can't fail isn't a test.** Break the code; the test must go red.
-4. **Review the agent's tests — especially the assertions.** That's where its plausible-wrong output hides.
-5. **Mock the edges, never the unit under test or the DB.** Put the rule in `TESTING.md`.
-6. **Test by risk, not by percentage.** Every AC + the scary paths; skip the trivia.
-7. **`TESTING.md` is the durable home for "how we test here."** Write it the third time you correct the agent.
-
----
-
-*This guide is the testing companion to [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md) (the `TASKS.md` verify steps and the Verification gate), [`working-with-agents-guide.md`](working-with-agents-guide.md) (the implementation loop and prompting), and [`quality-gates-guide.md`](quality-gates-guide.md) (running the suite as a CI / hook gate). The trio defines what "done" means; this guide is how you prove it — without trusting the agent's green on faith.*
+*Related: [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md) (writing criteria you can test), [`templates/TESTING.md`](../templates/TESTING.md).*

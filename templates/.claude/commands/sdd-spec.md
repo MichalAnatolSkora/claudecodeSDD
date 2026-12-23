@@ -1,55 +1,72 @@
 ---
-description: Write the next piece of a feature's trio — spec, then plan, then tasks — or add tasks to it
-argument-hint: [feature idea | path or slug of an existing spec | tasks to add] (optional)
+description: Write a change's spec, then its plan and tasks — stopping for your OK after each
+argument-hint: [feature or bug | path or slug of an existing spec | tasks to add] (optional)
 ---
 
-# The trio — spec → plan → tasks
+# Spec → plan → tasks
 
-Write the next missing piece of a feature's trio, in order. Input: `$ARGUMENTS`
+Input: `$ARGUMENTS`
+
+One run takes a change from idea to ready-to-build, with **two stops**: I confirm the spec, then I confirm the plan and tasks. Never write the plan before I've confirmed the spec. No production code here.
 
 ## Find the target
 
-- `$ARGUMENTS` names an existing spec (a `specs/<slug>/` folder or a one-file trio `specs/<slug>.md`) → continue that trio.
-- `$ARGUMENTS` is empty → continue the most recently modified trio under `specs/`, and tell me which one.
-- `$ARGUMENTS` describes a new feature → start a new spec. If it reads like an addition to an existing trio (*"tasks for the Retry-After header"*), ask which one.
+- The input describes a new change → start a new spec.
+- It names an existing spec (`specs/<slug>/` or `specs/<slug>.md`) → continue it from the first missing part.
+- It's empty → continue the most recently modified spec under `specs/`, and tell me which one.
+- The trio is complete and the input asks for more work on it → insert the new tasks where they belong in the order, adjust the Verification list if there is one, and leave unrelated tasks alone.
 
-Then do the **next step only**: no spec → **spec**; spec but no plan → **plan**; plan but no tasks → **tasks**; all three exist → **add the tasks** `$ARGUMENTS` describes. Show me the draft and wait; save only after I approve it, then offer the next step. Mark every guess `[VERIFY]` — especially file paths you inferred.
+## Pick the shape
 
-**Shape.** Default: a folder `specs/YYYY-MM-slug/` holding `spec.md`, `plan.md`, `tasks.md` (this month's date; a short slug from the idea). For a small feature (1–3 files, ~half a day) propose a **one-file trio** instead — `specs/YYYY-MM-slug.md` with `## Spec`, `## Plan`, `## Tasks` sections. A bug fix is a short spec only. Not sure → ask.
+Read `CLAUDE.md` and the code the change touches first. For a bug, reproduce it.
 
-## 1 · Spec — the what & why (structure: `templates/spec.md`)
+| Change | Write |
+|--------|-------|
+| Typo, config tweak | Nothing — tell me it doesn't need a spec |
+| Bug fix, however small | `specs/YYYY-MM-slug.md` with Goal, Out of scope, Acceptance criteria, Notes. No plan, no tasks |
+| Small feature (1–3 files) | One file, `specs/YYYY-MM-slug.md`, with `## Spec`, `## Plan`, `## Tasks`, `## Notes` |
+| Refactor | One file or a folder, by size. The acceptance criteria say what must *not* change and which tests prove it; if those tests don't exist, writing them is task 1 |
+| Bigger | A folder, `specs/YYYY-MM-slug/`, with `spec.md`, `plan.md`, `tasks.md` |
 
-- **Goal** — 1–3 sentences: what problem, for whom, in which system.
-- **In scope** — concrete, observable outcomes.
-- **Out of scope (deliberately, not now)** — at least three things a reader might otherwise assume.
-- **Acceptance criteria** — testable checkboxes; phrase each so it could become a test name. They become the tests, so I confirm them before we move on.
-- **Impact on existing code** — specific file paths, after scanning `src/`.
-- **Open questions** — do NOT answer them yourself; list what's genuinely undecided.
-- **References** — related ADRs by number, prior specs by slug, integrations if relevant.
+`YYYY-MM` is this month, `slug` a few words from the title. Say which you picked and why, in one line. When torn, take the smaller one; if it outgrows one file later, split it into the folder.
 
-If the idea is too vague to scope, ask one round of clarifying questions first. If the **acceptance criteria can't be written yet** — a new UX, an unfamiliar integration, anything you'd only be guessing at — stop and say so: spike first on a throwaway branch, then come back and write the spec from what the spike taught.
+## 1 · Spec — what and why
 
-## 2 · Plan — the how (structure: `templates/plan.md`)
+Draft these (for a bug fix, only the sections in the table):
 
-If the spec still has unresolved Open questions, say so and stop — a plan written now would lock in a guess. Otherwise read `CLAUDE.md`, `ARCHITECTURE.md`, and the Accepted ADRs in `docs/adr/`, then draft:
+- **Goal** — 1–3 sentences: what problem, for whom.
+- **In scope** — observable outcomes. Skip it if the Goal already says it.
+- **Out of scope** — what a reader could reasonably assume is included but isn't. Real exclusions only; don't pad the list.
+- **Acceptance criteria** — `- [ ] AC1: …`, each concrete enough to be a test name, failure cases included.
+- **Impact on existing code** — real paths you looked at.
+- **Open questions** — `- [ ] …`, where you have no sensible default and I have to decide.
+- **References** — related ADRs, earlier specs. Skip if none.
 
-- **Technical decisions** — must align with the Accepted ADRs; cite them by number.
-- **Data model** — only if persistent state is involved.
-- **File structure** — concrete paths under `src/`.
-- **Constraints** — carry forward the spec's Out of scope plus any plan-level "do nots".
-- **Open questions** — only *how* questions the spec left open. Don't re-decide what the spec settled — cite it.
+Where you do have a sensible default, write it down and mark it `[VERIFY]`. If the acceptance criteria **can't** be written yet (a new UX, an unfamiliar integration), say so and stop: that needs a throwaway spike first, and the spec comes from what it taught.
 
-## 3 · Tasks — in what order (structure: `templates/tasks.md`)
+Run the Spec checks from `.claude/commands/sdd-check.md` on it and fix what fails. Save the draft (don't commit it) so nothing is lost if we stop here.
 
-- Order red→green: an early task writes a failing test, later tasks make it pass. Group under headings past ~8 tasks.
-- Every task ends with ` → verify: [how to confirm]`. A task without a verification step is incomplete.
-- The **Verification** section maps every acceptance criterion to the task(s) that prove it.
-- Use only file paths from the plan's File structure.
+**Stop 1.** Show me the spec. Ask the open questions, point out the `[VERIFY]` guesses that matter most, and ask whether the acceptance criteria describe what I actually want. Then write my answers into the spec, remove the `[VERIFY]` marks, and tick each open question with its answer. If an answer changed a criterion, show me the changed lines and wait, unless I already told you to go on.
 
-## Adding tasks to an existing list
+A bug-fix spec ends here → `/sdd-build`.
 
-Insert each new task **in execution order** — not blindly at the end; renumber if needed. Don't rewrite or reorder unrelated tasks. If a new task proves an acceptance criterion, add or adjust its Verification row. A task that needs a path not in the plan → flag it (the plan may need updating first). Show me the diff before saving.
+## 2 · Plan and tasks — how, and in what order
 
-## Next
+Read `ARCHITECTURE.md` and the Accepted ADRs in `docs/adr/`, if they exist. Then draft both together:
 
-Run `/sdd-check` before `/sdd-build` — it's the gate before code. Running it right after the spec, too, catches the gaps while they're cheap.
+**Plan**
+- **Technical decisions** — cite the ADR where one applies. If a decision is hard to reverse and has no ADR, draft one next to the plan (Status, Context, Decision, Consequences, Alternatives rejected) as `docs/adr/ADR-NNN-slug.md`. My OK on the plan makes it `Accepted`; then add it to **Active decisions** in `CLAUDE.md`.
+- **Data model** — only if stored data changes.
+- **File structure** — every file to create or modify.
+- **Constraints** — the "do NOT"s: from the spec's Out of scope, plus traps you can see coming.
+
+**Tasks**
+- In execution order. Each one: `- [ ] 1. … → verify: <command or check>`.
+- A task is one test **and** the code that passes it, so the suite is green after every task. Don't make "write the failing test" a task of its own.
+- Name the acceptance criteria each task covers (`AC2`). In a folder, also add a **Verification** list to `tasks.md`: one row per criterion, with the task that proves it.
+
+Leave **Notes** empty (in a folder, it goes at the end of `tasks.md`); the build fills it in.
+
+Save the draft. Before showing me, run the Plan and Trio checks from `.claude/commands/sdd-check.md` on your own draft and fix what fails.
+
+**Stop 2.** Show me the plan and tasks. Once I confirm → `/sdd-build`.

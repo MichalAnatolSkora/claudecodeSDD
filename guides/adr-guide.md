@@ -1,6 +1,6 @@
 # Writing Good Architecture Decision Records (ADRs)
 
-> The full how-to for the third leg of SDD's documentation stool. Code shows *what* you did; ADRs document *why*. This guide covers the format, the lifecycle, the worked examples, the anti-patterns, and how to keep ADRs from rotting alongside your codebase.
+> Code shows *what* you did; an ADR records *why*. The format, when to write one, how to replace one, and four worked examples.
 
 ---
 
@@ -19,10 +19,6 @@
 11. [The ADR review process](#the-adr-review-process)
 12. [Agent-assisted drafting](#agent-assisted-drafting)
 13. [Anti-patterns](#anti-patterns)
-14. [Edge cases](#edge-cases)
-15. [Tooling](#tooling)
-16. [Maintenance discipline](#maintenance-discipline)
-17. [Golden rules](#golden-rules)
 
 ---
 
@@ -61,7 +57,7 @@ The most common mistake is over-scoping — turning the ADR into a mini-architec
 ### Do NOT write an ADR for
 
 - **Variable naming, formatting, code style** — that's `CLAUDE.md` or `.editorconfig`.
-- **Decisions inside a single feature** — that's `SPEC.md`.
+- **Decisions inside a single feature** — that's `PLAN.md`.
 - **Things obvious from the stack** — *"we use async/await"* — wasted ceremony.
 - **Reversible conventions** — if changing your mind would take an afternoon, it's a convention, not an ADR.
 
@@ -83,7 +79,7 @@ The title is a **noun phrase**, not a question or a verb. *"Dapper as the Data A
 
 ### `## Status`
 
-One of: `Proposed`, `Accepted`, `Deprecated`, `Superseded by ADR-NNN`. Include the date. For `Superseded`, the link to the replacement is mandatory.
+One of: `Proposed`, `Accepted`, `Superseded by ADR-NNN`, `Deprecated`, `Rejected`. Include the date. For `Superseded`, the link to the replacement is mandatory.
 
 ```
 ## Status
@@ -157,35 +153,17 @@ The format matters less than the *consistency*. Pick one; use it everywhere.
 
 ## Status lifecycle in depth
 
-Four standard statuses (plus `Rejected` as the terminal state for abandoned proposals). Real ADRs move through them in a few common patterns.
+| Status | Means |
+|--------|-------|
+| `Proposed` | Up for discussion. Anything in it may still change. |
+| `Accepted` | In force. From here only the status line may change, never the body. |
+| `Superseded by ADR-NNN` | Replaced. The new ADR's Context says what changed. |
+| `Deprecated` | Not recommended any more, no replacement yet. Rare. |
+| `Rejected` | A proposal that didn't make it. Keep the file so its number isn't reused. |
 
-| From | To | Trigger |
-|------|----|---------|
-| (none) | `Proposed` | Someone drafts the ADR for review |
-| `Proposed` | `Accepted` | Team agrees; status updated, date set |
-| `Proposed` | `Rejected` | Discussion concludes the proposal isn't a real decision — the file stays, with a one-line note why |
-| `Accepted` | `Superseded by ADR-NNN` | A new ADR replaces this one |
-| `Accepted` | `Deprecated` | We no longer recommend this, but haven't replaced it |
+One exception to "never the body": when an ADR is deprecated or superseded you may append a dated note at the end ([Example 4](#example-4-a-deprecated-adr-with-no-replacement)).
 
-### `Proposed`
-
-The draft state. The decision hasn't been ratified; the ADR is up for review. Anyone can comment / propose changes to the *content* of the ADR (Context, Decision, Alternatives) while it's `Proposed`. Once it moves to `Accepted`, the content freezes.
-
-### `Accepted`
-
-The decision is in force. From here on, only the **Status header** may change — never the body. If facts change, write a new ADR that supersedes. One carve-out: when an ADR later becomes `Deprecated` or `Superseded`, an **append-only, dated note** may be added at the bottom (see the `## Deprecation note` in Example 4) — the original sections stay untouched.
-
-### `Deprecated`
-
-The decision is no longer recommended, but there's no replacement yet. Used when:
-- You know an approach has problems but you haven't decided what's next
-- You're winding down an old pattern but new ADRs haven't crystallized
-
-`Deprecated` is the rarest state. Most decisions move directly from `Accepted` to `Superseded` (because writing the supersede is part of how you make the change).
-
-### `Superseded by ADR-NNN`
-
-A newer ADR replaced this one. The body of the original stays unchanged — only the header updates. The newer ADR's Context section explains *what changed*.
+Working alone, or when the decision is already made, write the ADR as `Accepted` straight away. `Proposed` is for a decision that's genuinely still open.
 
 ---
 
@@ -221,26 +199,11 @@ Two header changes total; no body edits.
 
 ### Supersede chains
 
-When ADR-014 itself gets superseded later by ADR-031:
-
-```
-ADR-003 (2025-03)  →  ADR-014 (2026-05)  →  ADR-031 (2027-Q2)
-   Superseded         Superseded            Accepted
-   by ADR-014         by ADR-031
-```
-
-Each step has its own ADR; each Status header points at the immediate replacement. Don't try to "skip" — ADR-014 stays in the chain even after ADR-031 obsoletes it.
+If ADR-031 later replaces ADR-014, only ADR-014's status changes. ADR-003 keeps pointing at ADR-014. Each one names its immediate replacement.
 
 ### Partial supersedes
 
-Sometimes a new ADR replaces *some* of an old one but not all. Example: ADR-007 said *"Dapper for data access, repositories hand-written, no Dapper.Contrib."* ADR-019 says *"OK to use Dapper.Contrib for trivial CRUD."*
-
-Two acceptable patterns:
-
-1. **Supersedes ADR-007 partially.** Status: `Supersedes ADR-007 (Dapper.Contrib clause only)`. Body of ADR-019 explains scope. ADR-007 stays largely in force; only the Dapper.Contrib bullet is overridden.
-2. **Extends ADR-007.** Status: `Extends ADR-007`. Body of ADR-019 adds the new permissive rule without contradicting the core decision.
-
-**Default to pattern 1:** a new ADR with `Supersedes: ADR-NNN (partial — <scope>)`. Reserve a full supersede for when the old decision is wholly obsolete, and use `Extends` (pattern 2) only as the exception — when the new ADR adds a rule without overriding anything in the old one. Document the convention in `CLAUDE.md` if you use both.
+ADR-007 allows `Dapper.Contrib` for simple CRUD. A year later you want to drop it altogether and keep the rest. Write ADR-019 with `Supersedes: ADR-007 (partial: the Dapper.Contrib clause)` and say in its body what still stands.
 
 ---
 
@@ -371,7 +334,7 @@ for the table follow our standard DDL-diff process.
 
 **Neutral:**
 - ADR-003 stays as historical context; new jobs go to the DB; existing
-  appsettings-based jobs migrate in spec `2026-Q3-quartz-db-migration`
+  appsettings-based jobs migrate in spec `2026-07-quartz-db-migration`
 
 ## Alternatives rejected
 - **Keep appsettings.json** — see Context; doesn't meet new requirements
@@ -381,7 +344,7 @@ for the table follow our standard DDL-diff process.
 ## Migration
 - Existing jobs stay on appsettings until end of Q3 2026
 - New jobs go to the DB table immediately
-- Full migration tracked by spec `specs/2026-Q3-quartz-db-migration/`
+- Full migration tracked by spec `specs/2026-07-quartz-db-migration/`
 
 ## References
 - Spike: PR #142 (DB-backed config prototype)
@@ -421,7 +384,7 @@ model would be better, but we haven't committed to a specific queue
 technology yet (Redis Streams? RabbitMQ? Postgres LISTEN/NOTIFY?).
 
 For now: do NOT add new partners to this pattern. Existing partners stay
-until a replacement ADR is written. Tracking in `specs/2026-Q4-webhook-async-discovery`.
+until a replacement ADR is written. Tracking in `specs/2026-10-webhook-async-discovery`.
 ```
 
 Notice: the body still isn't edited. A *new section* (`Deprecation note`) is appended at the bottom, with its own date. The original Decision and Consequences stay intact.
@@ -446,12 +409,8 @@ Worse: `ADR-007.md` (no slug — hard to navigate)
 
 ### Directory
 
-Always `docs/adr/` (or `adrs/` — pick one and stick with it). The folder also holds:
-
-- `_template.md` — your team's canonical ADR template (Nygard, MADR, or custom)
-- `README.md` (optional but recommended) — index of ADRs by status: Accepted, Proposed, Deprecated, Superseded
-
-Don't shard ADRs into subfolders by topic. Sequential numbering + an index gives better discoverability than a topical hierarchy that requires guessing where things live.
+`docs/adr/`. 
+No subfolders by topic: the numbers and the Active decisions list in `CLAUDE.md` are enough to find things.
 
 ---
 
@@ -500,7 +459,7 @@ Do **not** list Superseded or Deprecated ADRs here — the agent should not trea
 
 How ADRs connect to the spec → plan → tasks loop (see [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md)):
 
-- **`PLAN.md` cites the ADRs that constrain it.** The plan's § Technical decisions lists the Accepted ADRs it must respect (ADR-007 Dapper, ADR-003 Quartz, …); the `/sdd-check` gate checks that those citations are real and current.
+- **`PLAN.md` cites the ADRs that constrain it.** The plan's § Technical decisions lists the Accepted ADRs it must respect (ADR-007 Dapper, ADR-014 Quartz, …); `/sdd-spec` and `/sdd-build` check the plan against them.
 - **Hard decisions graduate into ADRs.** When a genuinely hard call surfaces during spec review or implementation, it leaves the trio: write a new ADR, reference it from the plan, and add it to `CLAUDE.md` § Active decisions. That's exactly how this repo's example [ADR-015](../examples/order-export/docs/adr/ADR-015-delivery-retry-backoff.md) came out of the `delivery-retry` trio.
 - **Solo case:** you accept your own ADR. The value is the written alternatives, not the ceremony.
 
@@ -508,29 +467,18 @@ How ADRs connect to the spec → plan → tasks loop (see [`spec-plan-tasks-guid
 
 ## The ADR review process
 
-An ADR moves from `Proposed` to `Accepted` through a PR. Commit it as `Proposed`; reviewers comment inline and the author iterates. When the team agrees, a separate small PR flips the Status to `Accepted` and adds the date — the merge date of that status-flip PR. Async, standard tooling, and it leaves a trail; the one risk is a PR nobody drives to merge, which is why the keeper ratifies within days ([`sdd-in-teams-guide.md` § ADRs](sdd-in-teams-guide.md#adrs-the-shared-decision-log)). Solo, you accept your own ([ADRs and the trio](#adrs-and-the-trio)).
+The ADR goes in the same PR as the change it explains, or in its own PR if the decision needs discussing first. Merged as `Accepted` means decided. What to look for when reviewing one:
 
-### What reviewers check
-
-A working ADR review checklist:
-
-- [ ] **Context** explains *why* this decision is necessary, not just what
-- [ ] **Decision** is short (2–4 sentences)
-- [ ] **Alternatives rejected** lists realistic alternatives with one-sentence reasons
-- [ ] **Consequences** includes Negatives by name
-- [ ] No references to `Status: Superseded` ADRs as current authority
-- [ ] No overlap with another active ADR — if there is, supersede it explicitly
-- [ ] If retroactive, the Context says so honestly
-
-If the ADR fails any of those, comment and ask the author to revise before Accept.
+- **Context** says why a decision was needed, and those reasons are true.
+- **Alternatives rejected** are options somebody actually considered.
+- **Consequences** names at least one real cost.
+- It doesn't contradict another Accepted ADR. If it does, one of them has to supersede the other.
 
 ---
 
 ## Agent-assisted drafting
 
-The agent can do most of the typing; you do the judging. Three reusable prompts — other guides link here rather than repeating them.
-
-For the once-per-project foundation pass you don't need them: [`/sdd-architecture`](../templates/.claude/commands/sdd-architecture.md) — by Q&A from the PRD (greenfield) or read off the code (existing codebase) — stubs one ADR per hard-to-reverse decision while it drafts `ARCHITECTURE.md`. The prompts below are for one decision at a time, after that.
+Two commands already draft ADRs: `/sdd-architecture` writes the first ones, and `/sdd-spec` writes one when a plan makes a decision that's hard to reverse. For everything else, three prompts.
 
 ### Draft a new ADR from a decision summary
 
@@ -539,12 +487,12 @@ For the once-per-project foundation pass you don't need them: [`/sdd-architectur
 ```text
 I just decided to use [X] instead of [Y] for [reason].
 
-Draft an ADR following docs/adr/_template.md.
+Draft an ADR with: Status, Context, Decision, Consequences,
+Alternatives rejected.
 Use the next available number (scan docs/adr/ for the highest).
-Status: Proposed, today's date.
+Status: Accepted, today's date.
 
-Fill in Context, Decision, Consequences (positive/negative/neutral),
-Alternatives rejected. Leave References empty — I'll add them.
+Ask me which alternatives I actually considered; don't invent them.
 
 Show me the draft before saving. Anything you're unsure about,
 mark [VERIFY].
@@ -584,145 +532,18 @@ For each candidate:
 Return a list. Don't draft the ADRs — I'll pick which to formalize.
 ```
 
-(Running it often? Package it as a configured subagent — see [`working-with-agents-guide.md` § Claude Code Building Blocks](working-with-agents-guide.md#claude-code-building-blocks).)
-
 ---
 
 ## Anti-patterns
 
-What goes wrong, and how to fix it.
-
-### 1. ADR as post-mortem documentation
-
-You write the ADR six months after the decision *"because we should document it."* The Context section is reconstructed; the Alternatives rejected list is best-guess; the Consequences omit things that turned out badly.
-
-**Fix:** write the ADR *at the moment of decision*. If you must write retroactively (during migration to SDD, for example), mark it honestly: *"This ADR documents a decision made ~2022; written 2026 from team recollection and code archaeology."*
-
-### 2. ADR as a manual
-
-The Decision section runs 30 lines, explaining how the chosen tool works.
-
-**Fix:** Decision = 2–4 sentences. *Choice + immediate constraints*. Explanation goes elsewhere (Context for why, Consequences for what follows, external docs for tutorials).
-
-### 3. Missing "Alternatives rejected"
-
-The ADR reads as *"we did X because we did X."*
-
-**Fix:** every ADR has at least 2 alternatives listed. If only one alternative existed, it wasn't really a decision worth recording.
-
-### 4. Editing old ADRs
-
-*(To mechanically prevent this — block edits to bodies of ADRs with `Status: Accepted` via a pre-commit hook or Claude Code `PreToolUse` hook — see [`quality-gates-guide.md`](quality-gates-guide.md) § "Pre-commit hooks" and § "Claude Code hooks" — the ADR lock.)*
-
-You notice ADR-003 has a typo, or its Context is now inaccurate, and you edit the body.
-
-**Fix:** body of `Accepted` ADRs is immutable. Fix typos in `Proposed` ADRs only. For factual updates, write a Supersedes. The point of the rule isn't pedantry — it's that the history must be reconstructible.
-
-### 5. Numbering with gaps or sub-versions
-
-`ADR-002.1`, `ADR-007-v2`, ADR-005 skipped because *"that one wasn't ready yet."*
-
-**Fix:** strictly sequential. An abandoned `Proposed` ADR keeps its file with Status flipped to `Rejected` — that way no number ever disappears from disk and none gets reused.
-
-### 6. ADR for reversible things
-
-*"We use camelCase for JSON keys."* That's a convention. ADRs are for things you'd burn engineering weeks reversing.
-
-**Fix:** apply the "year from now" test. If reversing the decision in a year would take a sprint, ADR. If it would take an afternoon, `CLAUDE.md` or `.editorconfig`.
-
-### 7. ADR sprawl
-
-After 6 months you have 40 ADRs. Half are obsolete; half overlap. Nobody references any of them.
-
-**Fix:** quarterly audit — re-read the Active list; supersede the stale; trim the never-needed-an-ADR ones (they're conventions). Aim for ~10–20 active ADRs in a mid-size system; fewer in smaller systems.
-
-### 8. Status `Superseded` without the link
-
-Status: `Superseded`. No ADR number, no date.
-
-**Fix:** *always* `Superseded by ADR-NNN — YYYY-MM-DD`. Without the link, the chain breaks.
-
-### 9. Conflicting active ADRs
-
-ADR-007 says use Dapper. ADR-019 (also `Accepted`) says use EF Core for new modules. Neither references the other.
-
-**Fix:** one of them must supersede the other (fully or partially). Two `Accepted` ADRs on the same topic = a bug in the discipline.
-
-### 10. ADR written by the agent unsupervised
-
-The agent generated a perfectly-formatted ADR. The Context section is plausible-sounding but invented; the Alternatives are generic.
-
-**Fix:** agent drafts, human verifies. Especially: verify Context (do these forces actually exist?) and Alternatives (were these real options?). ADRs are decisions you own.
+1. **Editing an accepted ADR.** The history stops being reliable. Supersede it instead. ([A hook can enforce this](quality-gates-guide.md#gate-1-accepted-adrs-dont-get-rewritten).)
+2. **Written long after, pretending otherwise.** Sometimes you have to write one years later. Then say so in Context: *"Decided around 2022, written down in 2026 from memory and the code; some detail is reconstructed."*
+3. **An ADR for something reversible.** *"camelCase for JSON keys"* is a line in `CLAUDE.md`.
+4. **No alternatives.** If there was only one option, there was no decision.
+5. **A manual in the Decision section.** Two to four sentences. How the tool works is in the tool's docs.
+6. **Written by the agent, read by nobody.** It will invent a plausible Context and generic alternatives. Check both.
+7. **A stale Active decisions list.** The agent trusts the list in `CLAUDE.md`. Update it in the same PR as the ADR.
 
 ---
 
-## Edge cases
-
-### Retroactive ADRs (during SDD migration)
-
-Sometimes you need to document a decision that was made years ago. The ADR is honest about this:
-
-```markdown
-## Context
-This ADR documents a decision originally made circa 2022, written down
-in 2026 because the AI agent has repeatedly proposed [the rejected
-alternative]. Team recollection and code archaeology are the sources;
-some detail is necessarily reconstructed.
-```
-
-Treat retroactive ADRs as exceptions, not the default. See [`legacy-to-sdd-migration-guide.md` § Phase 1 Day 5](legacy-to-sdd-migration-guide.md#day-5--the-first-adr).
-
-### When you outgrow a flat `docs/adr/`
-
-Past ~10 people, or in a monorepo: split `docs/adr/` into per-service folders for local decisions plus a global one for cross-cutting ones, write a big multi-part decision as independent top-level ADRs that cross-reference each other (never `ADR-002.1`), and if you switch formats, let new ADRs use the new one without rewriting the old. Named here, not documented: a 1–10 team doesn't start there.
-
----
-
-## Tooling
-
-In order of how much overhead they add:
-
-- **None.** A `docs/adr/` folder plus discipline. Works fine up to ~30 ADRs. Most teams never need more.
-- **[adr-tools](https://github.com/npryce/adr-tools)** (shell scripts) — generates numbered skeletons: `adr new "Database choice"`. Minimal; recommended once your team forgets numbers manually.
-- **[log4brains](https://github.com/thomvaill/log4brains)** — generates a static site from your ADR markdown. Nice for browsing; overkill until 30+ ADRs.
-- **MADR template** — just the template, no tooling. Good middle ground.
-- **Custom scripts** — most large teams end up with a 20-line shell script: `new-adr.sh "title"` finds the highest number, copies the template, opens the editor.
-
-**Add tooling reactively.** If you're in `docs/adr/` and you forget the next number — that's the trigger to add `adr-tools` or a script. Before then, the friction of installation outweighs the friction of typing the number.
-
----
-
-## Maintenance discipline
-
-ADRs rot if you don't audit them. A quarterly ritual that takes ~30 minutes for most teams:
-
-1. **List all ADRs by status.** Most easily by running `grep -l '^## Status' docs/adr/*.md` plus a `grep '^Accepted'` pipeline.
-2. **For each `Accepted` ADR**, ask: *do the forces in Context still hold?* If not, candidate for supersede.
-3. **For each `Proposed` ADR older than 1 month**, ask: *is this stalled or about to land?* Stalled `Proposed` ADRs rot the catalog. Don't wait for the quarter on these — the flagship rule is that a `Proposed` ADR more than 1 month old is rot, so check Proposed ADRs as they cross the 1-month mark and accept, reject, or rewrite them then.
-4. **For each `Deprecated` ADR**, ask: *is there a replacement now?* If yes, write the supersede.
-5. **Update CLAUDE.md's Active list** to match.
-
-After the quarterly audit, the Active list in CLAUDE.md should reflect reality. If it doesn't, the ADRs aren't earning their place.
-
-### Ownership
-
-ADRs need a maintainer — on a small team, the keeper: the most senior engineer or the founder ([`sdd-in-teams-guide.md` § Who owns what](sdd-in-teams-guide.md#who-owns-what--one-name-per-artifact)). Their job is *not* to write every ADR — it's to make sure the Active list stays accurate and stale ADRs get superseded promptly.
-
----
-
-## Golden rules
-
-1. **An ADR is a decision, not a design.** One decision per ADR; keep the Decision section short.
-2. **Immutable from `Accepted`.** Body of an Accepted ADR is never edited. Supersede instead. (Sole exception: append-only, dated notes on `Deprecated` / `Superseded` ADRs.)
-3. **Alternatives rejected is the most valuable section.** Without it, future readers can't tell whether the decision still deserves to stand.
-4. **Honest about retroactivity.** A retroactive ADR says so in Context. Pretending it was written contemporaneously is fabrication.
-5. **Numbering is sacred.** Sequential, zero-padded, no gaps, no sub-versions. Abandoned proposals keep their file (Status flipped to `Rejected`) so the sequence stays visible on disk.
-6. **Cross-reference everywhere.** ADRs are most valuable when findable from code, PRs, other docs.
-7. **The agent drafts; you verify.** Especially Context and Alternatives — those are the parts the agent invents most plausibly.
-8. **Active list = source of truth.** `CLAUDE.md` lists only `Accepted` ADRs. Superseded and Deprecated ADRs stay in `docs/adr/` for history but never as current authority.
-9. **Quarterly audit or it rots.** 30 minutes a quarter beats a wholesale cleanup once a year.
-10. **A short ADR written today beats a perfect one written never.** Your first five ADRs will be imperfect. By the tenth you'll have developed a style that fits how you work.
-
----
-
-*This guide complements [`spec-driven-development-guide.md`](spec-driven-development-guide.md) (the layered SDD model — PRD, specs, ADRs, conventions), [`claude-md-guide.md`](claude-md-guide.md) (how to maintain the Active ADR list in `CLAUDE.md`), and [`legacy-to-sdd-migration-guide.md`](legacy-to-sdd-migration-guide.md) (how to introduce ADRs into a codebase that's never had them).*
+*Related: [`claude-md-guide.md`](claude-md-guide.md) (the Active decisions list), [`legacy-to-sdd-migration-guide.md`](legacy-to-sdd-migration-guide.md) (ADRs for a codebase that never had them).*

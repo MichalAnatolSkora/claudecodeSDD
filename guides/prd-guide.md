@@ -1,6 +1,6 @@
 # Writing a Good PRD (Per Era, For Humans)
 
-> The practical companion to [`spec-driven-development-guide.md` § "The PRD Layer"](spec-driven-development-guide.md#the-prd-layer). That section gives you the principles (PRD vs spec, the agent implements from specs not the PRD, the era pattern, the Frankenstein trap). This guide gives you the *practice*: formats, worked examples, era-boundary heuristics, AI-assisted authoring, and the review process.
+> A page or two on what you're building and why, agreed before anyone writes a spec. How to write one, two worked examples, and how to cut it into features. (Where a PRD sits among the other documents: [overview § The PRD Layer](spec-driven-development-guide.md#the-prd-layer).)
 
 ---
 
@@ -13,87 +13,37 @@
 5. [Worked example 2 — Era 2 (multi-currency expansion)](#worked-example-2--era-2-multi-currency-expansion)
 6. [Era boundary heuristics — when do you need a new PRD?](#era-boundary-heuristics--when-do-you-need-a-new-prd)
 7. [AI-assisted PRD authoring](#ai-assisted-prd-authoring)
-8. [Success metrics — defining "what does success look like"](#success-metrics--defining-what-does-success-look-like)
-9. [Stakeholder review process](#stakeholder-review-process)
-10. [From PRD to features](#from-prd-to-features)
-    - [Slicing the PRD into features](#slicing-the-prd-into-features)
-11. [PRD-specific anti-patterns](#prd-specific-anti-patterns)
-12. [Golden rules](#golden-rules)
+8. [Review](#review)
+9. [From PRD to features](#from-prd-to-features)
+10. [PRD-specific anti-patterns](#prd-specific-anti-patterns)
 
 ---
 
 ## Why write a PRD — and when
 
-**What it's for.** A PRD (Product Requirements Document) is the product-level statement of *what we're building and why* — the problem, who has it, and what success looks like — agreed **before** anyone writes a spec or a line of code. It's the contract between intent and engineering. Humans read it; the agent never reads it *during implementation* — it implements from `SPEC.md` — though it does read the PRD when drafting, reviewing, era-checking, or slicing it. One PRD describes a whole product or a whole release *era*, not a single feature.
+**Write one when more than one person has to agree, or when building the wrong thing would be expensive.** Finding out on paper that you're solving the wrong problem costs an afternoon. Finding out in shipped code costs weeks.
 
-**Why it's worth the hour or two:**
+**Skip it when** you're working alone, or the what and why fit in a paragraph. Put that paragraph in the spec's Goal and move on.
 
-- **The cheapest place to be wrong is a doc.** Discovering *"we're solving the wrong problem"* in a PRD costs an afternoon; discovering it in shipped code costs weeks.
-- **It aligns everyone on one version of the goal.** PM, engineers, design, founder argue on paper — once — instead of in code review, repeatedly.
-- **It freezes intent so it doesn't drift.** Without a written *what & why*, the goal quietly mutates feature by feature, and six months in nobody agrees what you're building.
-- **It's the root of the SDD chain.** PRD → slice into features → `SPEC.md` → `PLAN.md` → `TASKS.md`. Skip it and the *codebase* becomes the de-facto spec — a pile of decisions nobody chose on purpose.
+A PRD covers a product or a release *era*, not a feature. It's for people: the agent helps draft it and slices it into features, but builds from specs. Once the era ships it freezes, except for its Feature breakdown. New direction, new PRD.
 
-**When you actually need one.** A PRD earns its place when **more than one person has to agree**, or the bet is big enough that building the wrong thing is expensive. Skip it — or shrink it to a one-paragraph issue — when you're solo, the change is small, or the *what & why* already fits in your head. (When in doubt, the one-pager format below is the lightest real PRD.) Either way, ground it: a PRD that cites what you learned — even *"~6 customer conversations"* — is mostly evidence; one without is mostly opinion (see [overview § Before the PRD](spec-driven-development-guide.md#before-the-prd-research-and-discovery)).
-
-**When to write a *v2* (a new era).** A PRD **freezes after v1 ships** — you do *not* edit it for every new feature (features get specs, not PRD edits; an ever-edited PRD becomes a Frankenstein). The one part that stays editable is its Feature breakdown — the era's backlog ([§ Slicing](#slicing-the-prd-into-features)). You write a **new** PRD when the product's *direction* shifts materially: a new market or segment, a major new capability, a pivot, or a post-reorg change of direction. Routine features are not a new era. For the concrete test, see [Era boundary heuristics](#era-boundary-heuristics--when-do-you-need-a-new-prd) below; for the layered model (PRD vs spec, the three documentation layers), see [`spec-driven-development-guide.md` § "The PRD Layer"](spec-driven-development-guide.md#the-prd-layer).
+Base it on something. *"About six customer conversations"* is honest and enough.
 
 ---
 
 ## PRD formats — pick the right shape
 
-There's no single PRD format. For a team of **1–10**, two shapes cover almost everything — pick by *audience* and *stage*, and default to the one your readers will *actually read*:
+- **One page** when the decision is mostly made and you want everyone on the same version of it.
+- **One or two pages** otherwise. This is what [`templates/PRD.md`](../templates/PRD.md) and `/sdd-prd` give you.
+- **Big bet?** Borrow a trick from Amazon: write the press release first, as if it had already shipped. If you can't make it sound worth having, the idea isn't ready.
 
-| Format | When to use | Length | Watch out for |
-|--------|-------------|--------|---------------|
-| **One-pager** | Internal alignment for a small team, decision mostly made | 1 page | Can't carry rationale that outlives turnover |
-| **Lean PRD** | The default for most features and most teams | 1–2 pages | Light on rationale if you rush it |
-
-### One-pager
-
-Single page covering: *problem, solution, target user, success metrics, what's NOT in this*. Useful when the decision is mostly already made and the doc exists to align a small group.
-
-Avoid for major decisions — one page can't carry the rationale needed to outlive turnover.
-
-### Lean PRD
-
-Pioneered (under various names) by startup PMs — Lenny Rachitsky, Marty Cagan's *Inspired*, and YC-affiliated PM writing. Structure:
-
-- One-paragraph problem
-- One-paragraph solution
-- Target user (who is this for, specifically)
-- Success metrics (1–3 numbers — keep it tight)
-- Risks and assumptions
-
-Best default for most modern teams. The discipline of "one paragraph each" prevents bloat.
-
-### Borrow the PR-FAQ trick for big bets
-
-You rarely need the full Amazon "Working Backwards" PR-FAQ at 1–10, but its forcing function is worth stealing for an era-defining decision: **write the press release first** — headline, a hypothetical customer quote, what the product does — *as if it already shipped*. If you can't write a compelling one, the product isn't well-conceived yet. Drop it in as one extra section of a lean PRD; you don't need the whole ceremony (press release + full FAQ).
-
-### When you outgrow this
-
-Regulated industries, enterprise products, and multi-team coordination eventually want a **full PRD** — 8–20 pages with functional/non-functional requirements, compliance, timelines, and appendices for the audit trail. It's comprehensive but costs weeks, and it's deliberately out of scope here: for 1–10 people it's almost always more document than the decision needs. Reach for it only when an auditor or a dozen stakeholders force your hand — and trim it as far as compliance allows.
-
-### Picking between formats
-
-A rough rule for 1–10:
-
-- **Solo / decision mostly made** → one-pager
-- **Most features, most teams** → lean PRD (the default)
-- **Era-defining bet** → lean PRD + the press-release section
-- **Forced into enterprise / regulated** → see *When you outgrow this* above
-
-The format isn't sacred. Mix and match — a lean PRD with a press-release section, a one-pager with a longer FAQ. Pick what your audience will *actually read*.
+Longer formats exist for regulated industries and large organisations. A team of ten doesn't need one.
 
 ---
 
 ## Anatomy of a PRD, section by section
 
-Regardless of format, most PRDs have the same underlying questions. The section list below follows [`templates/PRD.md`](../templates/PRD.md) — the canonical template in this repo: Problem / Users / Success criteria / In scope (v1) / Out of scope / Constraints / Risks and unknowns / References.
-
-Two sanctioned variants exist, and that's fine. A `## Summary` opener (used in the worked examples below) is an optional courtesy for skimmers. And the `/sdd-prd` command produces a lean variant whose headings differ slightly. The underlying questions are what matters; the template's list is the default.
-
-Here's how to think about each:
+The sections of [`templates/PRD.md`](../templates/PRD.md), one by one.
 
 ### Problem (1–2 paragraphs)
 
@@ -120,7 +70,9 @@ If you can't list the user precisely, the rest of the PRD will drift.
 
 ### Success criteria
 
-How will you know this worked? See [§ "Success metrics — defining what does success look like"](#success-metrics--defining-what-does-success-look-like) below for the deep treatment. Short version: pick 1–3 measurable outcomes, with rough targets and timeframes.
+One number that captures the bet, at most two supporting ones, each with a date: *"50 paying companies within 12 months of launch"*.
+
+If you can't put a number on it, it isn't a criterion: *"users love it"*, *"best in class"*, *"engagement"* without a definition. And don't confuse activity with outcome. People clicking the new button is a hint, not success.
 
 ### In scope (v1)
 
@@ -136,9 +88,7 @@ If you find yourself writing those, you're writing a spec, not a PRD.
 
 ### Out of scope (deliberately, not now)
 
-Just as important as scope. What you're *not* doing in this era — even if it's tempting.
-
-This section saves more drift than any other. List anything a reasonable reader might assume is in scope:
+What you're *not* doing in this era, even if it's tempting. List what a reasonable reader might assume is included:
 
 - Adjacent features that look related but aren't
 - Platforms you're not supporting
@@ -179,15 +129,12 @@ Surfacing these makes the unspoken explicit. Often resolves disagreements that w
 
 ## Worked example 1 — Original launch (B2B billing platform)
 
-A neutral, fictional B2B billing platform. This is the *original era* PRD, the one that ships with v1. Format: lean PRD.
+A neutral, fictional B2B billing platform. This is the *original era* PRD, the one that ships with v1.
 
 ```markdown
 # PRD: Ledger — B2B Billing Reconciliation for Mid-Market Finance
 
-**Author:** Founding team
 **Date:** 2025-12-08
-**Status:** Accepted (era 1 — original launch)
-**Frozen:** 2026-04-15 (v1 shipped)
 
 ## Summary
 
@@ -197,7 +144,7 @@ software handles bookkeeping but not reconciliation. **Ledger** is a SaaS workfl
 tool that ingests bank-feed and accounting-system data, surfaces unmatched
 transactions, and lets controllers reconcile in a fraction of the time.
 
-## The problem
+## Problem
 
 Finance teams use accounting platforms (QuickBooks, Xero, NetSuite) for the
 ledger of record. They use bank feeds (Plaid, MX) to see incoming and outgoing
@@ -211,11 +158,11 @@ Today, controllers:
 - Mark matches; investigate mismatches manually
 - Re-import results into the accounting system
 
-This takes 8–12 hours/month per controller (observed across 14 interview
-participants from mid-market companies, Q4 2025). The pain scales linearly with
+This takes 8–12 hours/month per controller (from interviews with 20
+mid-market controllers, Q3 2025). The pain scales linearly with
 transaction volume.
 
-## Target users
+## Users
 
 - **Primary:** Controllers at companies with 50–500 employees, transacting 500–5,000
   bank movements per month, using one of QuickBooks Online / Xero / NetSuite
@@ -223,7 +170,7 @@ transaction volume.
 - **NOT a target:** SMBs (<50 employees — too few transactions to justify the
   cost), enterprises (>500 employees — they need ERP integration, out of scope)
 
-## Solution overview
+## In scope (era 1)
 
 Web SaaS app. Users connect their accounting system and their bank feeds via
 existing aggregator APIs. Ledger pulls transactions from both sides nightly,
@@ -231,7 +178,7 @@ runs a matching algorithm (exact match + heuristics for partial matches), and
 presents an "unmatched queue" the controller works through in the UI. Confirmed
 matches sync back to the accounting system.
 
-## Success metrics (12 months post-launch)
+## Success criteria (12 months post-launch)
 
 - **Primary:** 50 paying companies on a $200–500/month tier (≈ $200k ARR)
 - **Activation:** New customer reconciles their first month within 14 days of signup
@@ -255,7 +202,7 @@ matches sync back to the accounting system.
 - White-label / OEM offering
 - Direct integration with bank APIs (we rely on aggregators for v1)
 
-## Risks and assumptions
+## Risks and unknowns
 
 - **Assumption:** Mid-market controllers will pay $200–500/month for reconciliation
   alone (separate from their accounting platform). Validated in 14/20 interview
@@ -272,13 +219,7 @@ matches sync back to the accounting system.
 - Founder origin story / problem articulation: `docs/research/2025-08-founder-memo.md`
 ```
 
-That's ~80 lines. Notice what's *not* in it:
-- No mention of programming language, framework, database
-- No mention of file structure, API design, class names
-- No test strategy
-- No "the agent should..."
-
-All of those land in `SPEC.md` / `PLAN.md` / `ARCHITECTURE.md` / `ADR-*` once engineering starts era 1 implementation.
+Nothing in it about languages, databases, file layout or tests. Those belong in specs, plans and ADRs.
 
 ---
 
@@ -289,10 +230,7 @@ Same platform, two years later. The team has hit product-market fit in the US ($
 ```markdown
 # PRD: Ledger Era 2 — Multi-Currency for European Mid-Market
 
-**Author:** Product team (Sarah K., Mark T.)
 **Date:** 2027-Q2 kickoff
-**Status:** Accepted (era 2 — European expansion)
-**Frozen:** 2027-12-05 (era 2 shipped)
 **Builds on:** `docs/prd/2025-12-original-prd.md`
 
 ## Why this is a new PRD (not a feature in era 1)
@@ -316,7 +254,7 @@ Extend Ledger to support EU mid-market finance teams, with first-class
 multi-currency, VAT reconciliation, SEPA/IBAN bank-feed support, and EU data
 residency. Target launch: Q4 2027 in the UK, DE, FR.
 
-## The problem
+## Problem
 
 EU mid-market finance teams have the same reconciliation pain as US controllers
 (see era 1 PRD), but compounded by:
@@ -330,7 +268,7 @@ Existing US reconciliation tools (us included) treat currency as an afterthought
 Local incumbents (e.g., per-country accounting tools) don't cross borders. A
 unified EU offering is the gap.
 
-## Target users
+## Users
 
 - **Primary:** Controllers at companies with 50–500 employees operating in 2+
   EU countries, transacting in 2+ currencies (typically EUR + GBP, or EUR + USD
@@ -339,7 +277,7 @@ unified EU offering is the gap.
 - **NOT a target:** Single-country, single-currency UK SMBs (existing UK
   accounting tools cover this segment well); enterprise (still out of scope)
 
-## Solution overview
+## In scope (era 2)
 
 Add multi-currency to the matching engine (with daily FX rate ingestion and
 configurable rounding), build a SEPA/IBAN aggregator layer, add VAT
@@ -347,7 +285,7 @@ classification at the transaction level, build a consolidated reporting view
 across currencies, and ship an EU data-residency tier (workloads pinned to
 Frankfurt or Dublin region).
 
-## Success metrics (12 months post-EU launch)
+## Success criteria (12 months post-EU launch)
 
 - **Primary:** 30 paying EU companies on a €250–600/month tier (≈ €120k EU ARR)
 - **Activation:** EU customers complete their first cross-currency reconciliation
@@ -376,7 +314,7 @@ Frankfurt or Dublin region).
   localization is era 2.5 if customer demand warrants)
 - Mobile app (still web-only)
 
-## Risks and assumptions
+## Risks and unknowns
 
 - **Assumption:** Multi-currency support is the actual blocker for EU customers,
   not localization or sales presence. (Validated in 11/15 EU prospect conversations
@@ -395,290 +333,75 @@ Frankfurt or Dublin region).
 - Postmortem from failed German pilot, Q4 2026 (`docs/postmortems/2026-Q4-de-pilot.md`)
 ```
 
-That's ~75 lines. Compared to era 1:
-
-- **Explicit "Why this is a new PRD"** — names the era boundary
-- **Builds on era 1** — references the prior PRD, doesn't claim to replace it
-- **More precise out-of-scope** — leverages what the team learned in era 1
-- **Different risk profile** — era 2 risks are about new geo / new regulations, not new product
-
-Both PRDs freeze after their era ships. The era-1 PRD is read in 2027 by someone wanting to know *why the US product exists in its current shape*; the era-2 PRD is read in 2030 by someone wanting to know *what we believed about EU mid-market in 2027*.
+It says why it's a new PRD, builds on the old one instead of replacing it, and its risks are about new countries and rules rather than a new product. Both stay in the repo: the first explains why the US product looks the way it does.
 
 ---
 
 ## Era boundary heuristics — when do you need a new PRD?
 
-The main SDD guide lists *when to write a new PRD* (new market, major capability, pivot, post-reorg). This section goes deeper: how do you *recognize* an era boundary in practice?
+Write a new one when the *direction* changes. Signs of that:
 
-### Five concrete signals
+- The people buying it aren't the ones the PRD describes.
+- You're deliberately building things its Out of scope ruled out.
+- You compete against different alternatives than before.
+- You'd have to explain the product differently to existing customers.
 
-**1. The current PRD's "target user" no longer describes who's buying.**
-
-If your era-1 PRD says *"mid-market US controllers"* and you're now selling to *"EU group CFOs running pan-European ops"* — that's not a feature expansion, that's a new audience. New audience → new PRD.
-
-**2. The current PRD's "out of scope" list is being violated.**
-
-Out-of-scope items get pulled into scope all the time. *Two* of them at once, in a coordinated push, often means an era boundary. If your era-1 PRD said *"out of scope: multi-currency, EU expansion"* and you're now doing both — new PRD.
-
-**3. Adjacent functions need to retool, not just engineering.**
-
-A new feature affects engineering. A new era affects engineering, sales, support, marketing, finance, legal. If sales is changing its motion, marketing is repositioning, and support is hiring different roles — that's an era boundary signaled by org-wide change.
-
-**4. The competitive frame changes.**
-
-Era 1 competed against Excel + manual reconciliation. Era 2 competes against per-country accounting tools and pan-European ERP modules. *Different competitive set = different era.*
-
-**5. You'd need to re-pitch the product to existing customers.**
-
-If you'd give your existing customers a substantively different elevator pitch *because* of the change, it's a new era. Era 1: *"reconcile faster."* Era 2: *"reconcile across borders, with VAT, in your reporting currency."* Different pitch → new PRD.
-
-### Signals it's *not* an era boundary (still a feature, write a spec)
-
-- Adding a third bank-feed aggregator (era-1 PRD said "Plaid + MX"; adding Yodlee is a spec, not a new era)
-- Improving the matching algorithm (still serving the same workflow)
-- Adding a settings page (doesn't change anything fundamental)
-- Performance work (doesn't change the product proposition)
-- Bug fixes (obviously)
-
-### When in doubt
-
-Ask: *"would a new hire on the product side need this written down to understand what we're building?"* If yes — era boundary. If they'd understand from the existing PRD plus a handful of specs — feature work.
-
-Don't fall into the trap of writing a new PRD every quarter to feel productive. Era boundaries are rare. Three to five PRDs over a decade is healthy; thirty is bloat.
+Another integration, a better algorithm, a settings page, performance work: those are specs. Most products have one PRD for years.
 
 ---
 
 ## AI-assisted PRD authoring
 
-The agent can speed up PRD drafting and review meaningfully, *as long as you remember the agent can't make the product decisions for you*. The recurring steps ship as two slash commands — [`/sdd-prd`](../templates/.claude/commands/sdd-prd.md) drafts and slices, [`/sdd-check`](../templates/.claude/commands/sdd-check.md) reviews — so each prompt lives in exactly one place, its command file. Not on Claude Code? Each file is a plain-markdown prompt: open it and paste the body into any agent, with your input in place of `$ARGUMENTS`.
+| You have | Run | What happens |
+|----------|-----|--------------|
+| an idea | `/sdd-prd "<idea>"` | It sketches the PRD, marks its guesses, and asks you what it can't know |
+| a working PoC | `/sdd-prd <path>` | It reads *what* the code does and asks you *why*. It never writes specs for code that already exists |
+| a draft | `/sdd-check <path>` in a fresh session | It lists what's vague, missing or contradictory |
+| an accepted PRD | `/sdd-prd` | It proposes the [slices](#slicing-the-prd-into-features) |
 
-| Step | Command | What it does |
-|------|---------|--------------|
-| Draft a PRD from a 1–3 sentence idea | `/sdd-prd "<idea>"` | Sketches a lean PRD with no implementation detail and `[VERIFY]` on every guess, then asks you the genuinely open questions (who exactly the user is, success in numbers, out of scope, hard constraints) a few at a time and fills in your answers |
-| Reverse a PRD out of a working PoC | `/sdd-prd <path to the PoC>` | Reads what the PoC does, asks you the *why* the code can't supply (problem, user, success, what's deliberately out), and backfills a lean PRD — never a spec, never invented acceptance criteria |
-| Review a draft for completeness and clarity | `/sdd-check <path to the PRD>` | Read-only audit: specific users, a problem with a cost today, measurable success with a timeframe, ≥ 5 out-of-scope items, no implementation leakage, risks with consequences, still a page or two |
-| Slice an accepted PRD into features (and re-slice later) | `/sdd-prd` on the accepted PRD | Writes the PRD's `## Feature breakdown`: vertical, prioritized slices, walking skeleton first — see [§ Slicing the PRD into features](#slicing-the-prd-into-features) |
+The agent can't make product decisions. It will also happily invent competitors and statistics, so check every name and number.
 
-**The PoC isn't the spec.** Once a backfilled PRD is accepted, the spec-before-code discipline starts with your *next* change — either harden the prototype through a fresh spec → trio, or treat it as legacy (forward-only specs). The prototype's code is a reference, not a contract.
-
-One job has no command — it's occasional and judgment-heavy, so run it by hand:
-
-### Detect an era boundary from a roadmap
-
-Use periodically (annually or per planning cycle) to check whether you should be writing a new PRD vs. a series of specs.
-
-**Prompt:**
-
-```text
-Read the most recent PRD at docs/prd/[latest].md.
-Then read ROADMAP.md (or the equivalent) and the last 10 shipped specs in specs/.
-
-Apply these signals — return one paragraph of analysis per signal:
-1. Is the target user described in the PRD still the target user the roadmap implies?
-2. Are any "Out of scope" items from the PRD being pulled into recent or planned work?
-3. Are sales / marketing / support indications (if mentioned anywhere) suggesting
-   reorientation, or steady state?
-4. Has the competitive frame mentioned in the PRD shifted?
-
-Conclude: "Likely era boundary" / "Feature accumulation, not era boundary" /
-"Inconclusive — needs human discussion." Cite specific evidence.
-```
+After a PoC, the normal rules start with the *next* change: harden the prototype through a fresh spec, or treat it as existing code and write specs only for what you change.
 
 ---
 
-## Success metrics — defining "what does success look like"
+## Review
 
-The single section most teams get wrong. Two failure modes:
+One other person reads it in a PR, ideally whoever will build it. Merged means accepted; there's no status to flip. If it sits unmerged for weeks, decide: change it or drop it.
 
-- **Too vague** — *"users love it"*, *"adoption"*, *"engagement"*. Unmeasurable. Six months later nobody can say whether you succeeded.
-- **Too many** — 12 KPIs that all matter. None actually drive decisions. Optimization happens nowhere.
-
-### The 1–3 rule
-
-Pick **1 primary metric** that captures the bet (*"50 paying customers on the $200+/month tier within 12 months"*) and at most 2 supporting ones (activation, retention, leading indicators).
-
-If you can't name your *primary* metric, the PRD isn't ready. If you have 5+ primary metrics, you have no primary metric.
-
-### Metric shapes that work
-
-- **Revenue/users at price point Y** — clearest for B2B SaaS
-- **Active usage at frequency F** — clearest for consumer / engagement-heavy products
-- **Cost reduction of X% in process P** — clearest for internal tools
-- **Adoption rate among segment S within T months** — clearest for cross-sell or expansion
-- **Quality outcome (error rate ↓ X%, accuracy ↑ Y%)** — clearest for reliability or trust-driven products
-
-### Metric shapes that don't work
-
-- *"User satisfaction"* unless tied to a specific instrument and target (NPS ≥ X, CSAT ≥ Y)
-- *"Engagement"* without a definition (sessions? actions? time?)
-- *"Adoption"* without a baseline and target rate
-- *"Best-in-class"* — meaningless
-- Anything you can't put a number on
-
-### Include the timeframe
-
-*"X by Y date"*. Without a timeframe, success has no expiry; teams optimize indefinitely without knowing if they've reached the bar.
-
-### Leading indicators are not success metrics
-
-*"Customers click the new button"* is a leading indicator of engagement. It's not success. Don't promote leading indicators to primary metrics — measure them, but don't confuse activity for outcome.
-
----
-
-## Stakeholder review process
-
-A PRD that's been written but not reviewed isn't yet a PRD — it's a draft.
-
-**For 1–10 people, PRD review is you + one other person.** The author commits the PRD as `Status: Draft` in a PR; one reviewer — usually the tech lead or whoever will build it — reads it against the [checklist below](#what-reviewers-check-universal) and says *go / not-yet*, async, in 24–72 hours, with no more than two rounds. A second small PR flips it to `Status: Accepted` and adds the freeze date. That's the whole process; don't stage a committee. (Reviewer rosters and Amazon-style review meetings are what a regulated or multi-team org grows into — "when you outgrow ~10", not documented here.)
-
-### What reviewers check (universal)
-
-A working PRD review checklist:
-
-- [ ] **Problem** is specific (named user, named pain, named cost)
-- [ ] **Target users** are precisely scoped (and a non-target segment is named)
-- [ ] **Solution** stays at the product level (no implementation creep)
-- [ ] **Success metrics** are 1–3, measurable, with timeframes
-- [ ] **Out of scope** is at least 5 items long and includes some "surprising" exclusions
-- [ ] **Risks** are named with consequences, not generic
-- [ ] **Constraints** don't contradict the solution
-- [ ] **References** point to sources (research, prior PRDs, decision docs) — not fabricated
-
-PRDs that sit in `Draft` for months are dead PRDs. Either ratify or kill.
+What they look for is the PRD list in [`/sdd-check`](../templates/.claude/commands/sdd-check.md), plus the one thing no list covers: *do I believe this?*
 
 ---
 
 ## From PRD to features
 
-The PRD is accepted. Now what? The step from PRD-as-strategy to specs-as-implementation is a high-leverage moment — and for 1–10 people it's mostly one skill, not a meeting.
-
 ### Slicing the PRD into features
 
-What comes out of an accepted PRD is a list of **features**, each sized to its own spec → plan → tasks trio. Getting that list right is mostly one skill: **slicing**.
+`/sdd-prd` on an accepted PRD drafts the list; you cut and reorder it. This is the hardest judgment call in the whole flow, and the agent knows less than you do about what depends on what. What to look for:
 
-**Slice vertically, not horizontally.** The most common mistake is slicing by layer — "the database work," "the API work," "the UI work." None of those ship anything a user can use, and none can be verified end-to-end. Slice by **capability** instead: a thin path that runs through every layer and delivers one visible outcome. (Standard terms: *vertical slice*, *walking skeleton*.)
+**Slice vertically.** Each feature runs through every layer and gives someone something they can see. For an order-export platform:
 
-*Bad vs good, concretely.* For an order-export platform, a **horizontal** (bad) first slice is *"build the database schema for every export type"* — it ships nothing a user can see and can't be verified end-to-end. A **vertical** (good) first slice is *"one partner's orders → XML → SFTP, hardcoded trigger"* — thin and ugly, but it runs through every layer and proves the core path. The bad slice front-loads infrastructure nobody can use yet; the good one front-loads a working skeleton you thicken later.
+- *Bad first slice:* "build the database schema for every export type". Nobody can use it, and nothing proves it's right.
+- *Good first slice:* "one partner's orders → XML → SFTP, triggered by hand". Thin and ugly, but it proves the whole path works.
 
-**Find the walking skeleton first.** The first feature should be the thinnest end-to-end slice that proves the PRD's core value — even if it hardcodes the boring parts. Ship it, then thicken. This beats building the whole foundation before anything works.
+**Start with the thinnest thing that works end to end** (the *walking skeleton*), even with the boring parts hardcoded. Then thicken it.
 
-**Derive features from the PRD's success criteria.** Each measurable outcome in the PRD maps to one or a few features. If a success criterion has no feature, you missed one; if a feature serves no criterion, question it — it may be out of scope.
+**Check it against the success criteria.** A criterion with no feature means you missed one. A feature that serves no criterion probably doesn't belong.
 
-**Prioritize and sequence.** Tag each feature P1/P2/P3 (or MoSCoW). Order by *value × dependency*: build only the foundation the next valuable slice actually needs — not all of it up front. Mark hard dependencies so nothing is scheduled before its prerequisite.
+**A few days each.** Bigger, split it. A one-liner, fold it into a neighbour.
 
-**Re-slice as you learn — the list is a first guess, not a contract.** A shipped slice routinely changes what the next one should be: a partner edge case you didn't anticipate, a step that turned out trivial, a whole slice that became unnecessary. After a slice ships, let what you learned re-rank, add, or drop slices before you start the next trio — in the PRD's Feature breakdown, the one section that stays editable after the PRD freezes. This is the upstream half of the loop the trio runs downstream: the PRD freezes, the slice list does not. (Guardrail: re-slice when a *ship* taught you something — not endlessly; if you're re-slicing without having shipped anything, see the anti-patterns below.)
+**Expect the list to change.** Shipping a slice tells you things the PRD couldn't. Re-run `/sdd-prd` after one ships and let it reorder what's left. If you're re-slicing without having shipped anything, stop and build the first one.
 
-**Right-size to a trio.** Each feature should fit one trio: a `SPEC.md` under ~150 lines, a few days of work. Too big (multi-week, sprawling spec) → split it. Too small (a one-liner) → fold it into a neighbor or treat it as a bugfix-shape spec.
-
-**The output is a lightweight list, not an artifact.** A prioritized table — feature, the PRD outcome it serves, rough size, dependencies — is enough. It lives in the PRD as `## Feature breakdown` (or in your issue tracker, if that's where your team plans). No status column: what's shipped is what's merged under `specs/`. Each row becomes a `specs/YYYY-MM-slug/` when you pick it up. Don't turn the backlog into a second heavy document.
-
-**Let the agent draft it, then you triage.** [`/sdd-prd`](../templates/.claude/commands/sdd-prd.md), run on an accepted PRD, turns it into a candidate breakdown in seconds — the rules above applied for you: vertical slices sized to a trio, the walking skeleton flagged, the rest ordered by value × dependency, nothing that violates Out of scope, no specs written. You cut and reorder; only once you accept the list does it save it, into the PRD's Feature breakdown.
-
-**Anti-patterns:** horizontal slices (layers that ship nothing); one giant spec for the whole PRD (big-bang); slicing by team or component instead of user value; building all the infrastructure before any user-visible slice; decomposition that never ends (if you're on the third re-slice, pick the obvious P1 and start).
-
-Each feature you pick up becomes a spec — for the mechanics, see [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md).
-
-### The first specs
-
-From the top of that list — the walking skeleton first — write the first 2–3 specs. These specs:
-
-- Reference the PRD by path in their `## References` section
-- Don't violate the PRD's `Out of scope`
-- Translate constraints into concrete acceptance criteria
-- Don't try to cover the entire PRD in one spec — pick the foundational pieces first
-
-For full mechanics of spec authoring, see [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md).
-
----
+The list lives in the PRD's `## Feature breakdown`, or in your issue tracker if that's where you plan. No status column: what's merged under `specs/` is what shipped. Each row gets a spec when you pick it up, not before.
 
 ## PRD-specific anti-patterns
 
-Beyond the Frankenstein-PRD anti-pattern already covered in the main SDD guide (*editing an old PRD instead of writing a new one*), several traps are PRD-specific.
-
-### 1. Marketing copy disguised as PRD
-
-The Summary section reads like a landing-page hero: *"Revolutionizing the way modern teams reconcile finances with AI-powered intelligence."* No specific user, no specific pain, no measurable outcome.
-
-**Fix:** if you couldn't show this to a customer and ask *"is this you?"*, you're writing marketing, not a PRD. Rewrite with specific job titles, specific behaviors, specific cost.
-
-### 2. "Everything is in scope"
-
-The PRD lists 20 features. Out-of-scope section is missing or has 1 item. Six months in, engineering ships 6 features and the others slip — but the PRD still claims to cover all 20.
-
-**Fix:** out-of-scope must be at least 5 items, ideally including some that *look* in scope but aren't. Force the conversation about what you're *not* doing in this era.
-
-### 3. Missing "for whom"
-
-The product solves a problem in the abstract but doesn't name the user. *"Finance teams"* is too generic.
-
-**Fix:** name a primary user with job title + company size + behavior. Name a secondary user. Name a non-target ("NOT for X").
-
-### 4. Implementation detail leaking in
-
-*"Built on React + Postgres, with a microservices architecture, using OAuth 2.0…"* These are engineering decisions, not product decisions. They lock options before specs are written.
-
-**Fix:** if a sentence could go in `PLAN.md`, it doesn't belong in the PRD. Move it.
-
-### 5. PRD that reads like a spec
-
-The PRD has acceptance criteria, file paths, API shapes, test strategies. Engineers will treat it as the implementation guide, which it isn't.
-
-**Fix:** PRD is *what + why* at the product level. If you find yourself writing *"the endpoint shall…"*, that's a spec.
-
-### 6. Vague success metrics
-
-*"Users will love it."* Six months later, did they? Nobody can say.
-
-**Fix:** the 1–3 measurable-outcomes-with-timeframes rule. See [§ "Success metrics"](#success-metrics--defining-what-does-success-look-like).
-
-### 7. Era expansion masquerading as feature work
-
-The product is quietly drifting into a new market / use case / segment without a new PRD. The era-1 PRD still claims to describe the product, but the new direction is happening anyway.
-
-**Fix:** apply the era-boundary heuristics. If two signals fire, write a new PRD before continuing.
-
-### 8. Fabricated competitive analysis
-
-Especially common with AI-assisted drafting: the PRD lists competitors that don't exist or misrepresents what real competitors do.
-
-**Fix:** verify every named company. Mark any uncertain ones [VERIFY] and resolve before accepting.
-
-### 9. No risks named
-
-The Risks section is empty or generic ("technical risk", "market risk"). When something blows up six months in, nobody can claim it was foreseen.
-
-**Fix:** name at least 3 specific risks with named consequences. *"If aggregator coverage is uneven, ~30% of prospects won't be servable on launch."*
-
-### 10. PRD freezes never happen
-
-The PRD says *"Status: Draft"* for 18 months. Nobody ratifies it. Engineering builds anyway, against an unaccepted document.
-
-**Fix:** enforce review SLA. A draft PRD older than 4–8 weeks (depending on format) gets escalated to a decision: ratify, revise, or kill.
+1. **Marketing copy.** *"Revolutionizing how modern teams reconcile…"* If a customer couldn't read it and say *"yes, that's me"*, rewrite it with a job title, a behaviour and a cost.
+2. **Everything is in scope.** Twenty features, nothing ruled out. The missing exclusions are the arguments you'll have later.
+3. **Technology in the PRD.** *"React and Postgres, with microservices"* settles things before anyone has thought about them. It belongs in a plan or an ADR.
+4. **Vague risks.** *"Technical risk"* says nothing. *"If aggregator coverage is uneven, we can't serve about a third of prospects at launch"* does.
+5. **Editing the old PRD for a new direction.** It ends up describing a product that never existed. Write a new one.
 
 ---
 
-## Golden rules
-
-1. **PRD is for humans.** The agent implements from `SPEC.md → PLAN.md → TASKS.md` — it only reads the PRD to draft, review, or slice it. Don't write PRD with implementation detail "for the agent" — that detail belongs in `PLAN.md`, an ADR, or `CLAUDE.md`.
-
-2. **Specificity > scope.** A PRD that names one specific user with one specific pain outperforms a PRD that gestures at "all our users."
-
-3. **The 1–3 success metrics rule.** Anything more is performative; anything less is unaccountable.
-
-4. **Out of scope is the most underrated section.** It does more to prevent drift than any positive guidance.
-
-5. **One PRD per era.** Not per feature, not per quarter. Era boundaries are recognizable events, not calendar entries.
-
-6. **Each PRD freezes after its era ships.** Body never edited again — only the Feature breakdown, the era's backlog, keeps moving. New direction → new PRD.
-
-7. **Pick the format your audience will read.** A lean PRD nobody reads beats nothing; a full PRD that gets skimmed beats one that gets ignored.
-
-8. **The agent drafts; humans decide.** PRD content is product strategy. The agent can speed up drafting and review; it can't make the call.
-
-9. **Verify every named competitor and statistic.** Agent-drafted PRDs frequently include fabricated specifics. Audit before accepting.
-
-10. **Drafts older than a month are rot.** Ratify, revise, or kill. A PRD in perpetual draft state is worse than no PRD.
-
----
-
-*This guide complements [`spec-driven-development-guide.md` § "The PRD Layer"](spec-driven-development-guide.md#the-prd-layer) (principles), [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md) (writing the spec → plan → tasks trio for each feature you slice out), and [`sdd-in-teams-guide.md`](sdd-in-teams-guide.md) § "Who owns what" (who owns the PRD on a small team). The PRD is where strategy enters the SDD discipline; everything downstream is its consequence.*
+*Next: [`spec-plan-tasks-guide.md`](spec-plan-tasks-guide.md), for each feature you slice out.*

@@ -76,7 +76,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 # Project-specific conventions
 
 > Fill in the brackets below. Cut sections that don't apply; keep the shape.
-> Aim for under ~300 lines total (including the behavioral layer above).
+> Aim for under 200 lines total (including the behavioral layer above).
 
 ## What this project is
 
@@ -91,6 +91,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - [Testing framework + conventions]
 - [Anything else the agent must treat as fixed]
 
+## Commands
+
+- Run: `[command]`
+- Test: `[command]` · one test: `[command]`
+- Lint / type-check: `[command]`
+
 ## Conventions
 
 - [Pattern 1, with reference to an example file in this repo]
@@ -100,7 +106,12 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Writing docs (PRD, spec, ADR)
 
-- **Human-reviewed, so factual and tight.** Claims, numbers, decisions — not marketing prose or filler. A reviewer should skim and judge in minutes; verbosity is where the gaps review exists to catch hide. (Per-artifact length and content rules live in the `/sdd-*` commands and the guides.)
+- A human reviews these: facts, numbers and decisions, no filler.
+
+## How changes are made
+
+- Bug fixes, and anything you couldn't explain in a one-paragraph PR description, start with a spec: `/sdd-spec`, then `/sdd-build`.
+- Merged specs under `specs/` are history, not instructions. When a spec and the code disagree, the code wins.
 
 ## Do NOT
 
@@ -127,11 +138,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## How to update this file
 
-- Add a line to **Conventions** the third time you correct the agent on the same thing
-  (a heuristic, not a count — when you notice repeat corrections, write the line).
+- Add a line to **Conventions** when you notice yourself correcting the agent on the same thing again.
 - Update **Active decisions** when an ADR is added or superseded.
-- Trim any line older than 6 months you can't justify in one sentence (use `git blame` to date lines).
-- If this file passes ~300 lines, move detail into a linked doc.
+- Adding a line? Look for one to delete.
+- If this file passes 200 lines, move detail into a linked doc.
 - **Don't edit the attribution block or sections 1–4** — those are upstream from
   multica-ai/andrej-karpathy-skills. If you want to change behavioral rules,
   fork those into your own clearly-marked section below this separator.

@@ -10,7 +10,7 @@
 - Load `RDY` orders for one configured partner (`acme-bank`)
 - Render one HDR + one DTL per order to XML (`BatchXmlMerger`)
 - Upload the file to the partner's SFTP
-- On success, mark those orders `SENT` and write a batch row
+- Write a batch row when the export starts; on success, mark its orders `SENT`
 
 **Out of scope**
 - More than one partner, or partner config (later slices)
@@ -20,23 +20,23 @@
 - [x] AC1: `RDY` orders for the partner render to one HDR + N DTL rows in XML
 - [x] AC2: the file is uploaded to the partner's SFTP path
 - [x] AC3: on a successful upload the orders flip `RDY → SENT`
-- [x] AC4: a batch row is recorded (partner, order count, timestamp)
+- [x] AC4: a batch row (partner, order count, created-at) is written before the upload, so a failed upload still leaves a trace
 
 ## Plan — how
 
+- Migration: `app.order_batch` (`id`, `partner_id`, `order_count`, `created_at`) and a nullable `batch_id` on `app.order_log`
 - `OrderLogRepository.GetReadyOrders(partnerId)` — Dapper, SQL in a `const string`
 - `BatchXmlMerger` renders `(orders, partner) → XML bytes` (pure)
 - `SftpDeliveryService.Upload(file, partner)` — straight upload, no retry yet
 - A minimal-API endpoint `POST /export/{partner}` triggers it (manual; no scheduler yet)
-- Touch only: `OrderLogRepository.cs`, `BatchXmlMerger.cs`, `SftpDeliveryService.cs`, `ExportController.cs`
+- Touch only: the migration, `OrderLogRepository.cs`, `BatchXmlMerger.cs`, `SftpDeliveryService.cs`, `ExportController.cs`
 
 ## Tasks — in what order
 
-- [x] 1. Failing integration test: `RDY` orders → expected XML (Testcontainers) → verify: fails (no merger yet)
-- [x] 2. `BatchXmlMerger` HDR + DTL rendering → verify: unit test on a sample order set
-- [x] 3. `OrderLogRepository.GetReadyOrders` + `MarkSent` → verify: repo test against Testcontainers
-- [x] 4. `SftpDeliveryService.Upload` against a stub SFTP → verify: file lands on the stub
-- [x] 5. Wire `POST /export/{partner}`, mark `SENT`, record the batch → verify: AC1–AC4 green end to end
+- [x] 1. `BatchXmlMerger` HDR + DTL rendering → verify: unit test on a sample order set
+- [x] 2. Migration + `OrderLogRepository.GetReadyOrders`, `CreateBatch`, `MarkSent` → verify: repo tests against Testcontainers
+- [x] 3. `SftpDeliveryService.Upload` against a stub SFTP → verify: file lands on the stub
+- [x] 4. Wire `POST /export/{partner}`: create the batch, upload, mark `SENT` → verify: AC1–AC4 green end to end
 
 ---
 *Illustrative one-file trio (shipped). The richer feature 3 uses the full three-file trio — see [`2026-02-delivery-retry/`](2026-02-delivery-retry/).*

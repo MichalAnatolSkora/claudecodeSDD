@@ -16,6 +16,12 @@ A B2B order export platform. Per partner on a schedule, it exports `RDY` orders 
 - FluentValidation for input validation
 - NUnit + Testcontainers for integration tests — see [`TESTING.md`](TESTING.md)
 
+## Commands
+
+- Run: `dotnet run --project src`
+- Test: `dotnet test` (Docker must be running, for Testcontainers)
+- One test: `dotnet test --filter "FullyQualifiedName~DeliveryRetryPolicy"`
+
 ## Conventions
 
 - Repositories follow `src/Repositories/OrderLogRepository.cs`: SQL in `const string` at the top of the class; methods named by intent (`GetReadyOrders`, not `Get`); no business logic inside.
@@ -58,9 +64,9 @@ A B2B order export platform. Per partner on a schedule, it exports `RDY` orders 
 
 ## How to update this file
 
-- Add a line to **Conventions** the third time you correct the agent on the same thing.
+- Add a line to **Conventions** when you correct the agent on the same thing again.
 - Update **Active decisions** when an ADR is added or superseded.
-- Trim any line older than 6 months you can't justify in one sentence.
+- Adding a line? Look for one to delete.
 - Don't edit the behavioral layer (it's upstream) — see the note at the top.
 
 ---

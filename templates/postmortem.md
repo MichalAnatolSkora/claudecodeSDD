@@ -2,13 +2,12 @@
 
 > Copy this file to `docs/postmortems/YYYY-MM-DD-<incident-slug>.md` and fill in.
 > Postmortems are **blameless** — accuse systems and decisions, not individuals.
-> Otherwise the next one isn't written honestly, and the discipline collapses.
+> Otherwise nobody writes the next one truthfully.
 
 **Date:** YYYY-MM-DD
 **Severity:** [P0 / P1 / P2 / P3]
 **Duration:** [HH:MM start] → [HH:MM end] (X minutes total)
 **Author:** [name]
-**Status:** [draft / reviewed / final]
 
 ## Summary
 
